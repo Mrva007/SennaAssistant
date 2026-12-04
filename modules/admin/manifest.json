@@ -1,0 +1,15 @@
+{
+  "id": "admin",
+  "name": "Administracija",
+  "name_key": "nav.admin",
+  "version": "1.0.0",
+  "icon": "shield",
+  "enabled": true,
+  "admin_only": true,
+  "gui": {
+    "show_in_menu": true,
+    "menu_order": 99,
+    "entry_view": "ui.html"
+  },
+  "actions": []
+}
