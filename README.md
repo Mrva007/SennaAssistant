@@ -32,6 +32,9 @@ SennaAssistant/
 │   ├── style.css
 │   └── app.js
 ├── modules/
+│   ├── admin/           # Administracija korisnika, logova i modula (admin-only)
+│   │   ├── manifest.json
+│   │   └── ui.html
 │   ├── ai_agent/        # Chat interfejs i izbor lokalnih modela
 │   └── system_info/     # Sistemske informacije i status Olame
 └── pokreni.bat          # Brzo lokalno pokretanje na Windowsu
@@ -42,6 +45,7 @@ SennaAssistant/
 
 - Početni administratorski račun na novoj instalaciji je `admin / admin123`; prva prijava obavezno vodi na promjenu lozinke.
 - Svaki novokreirani račun mora promijeniti početnu lozinku prije pristupa modulima, agentu ili administraciji.
-- Administracija je izdvojena u `modules/admin/`; modul je dostupan samo korisnicima s ulogom `admin`.
+- Administracija je izdvojena u `modules/admin/`; modul je dostupan samo korisnicima s ulogom `admin` i sadrži tabove za korisnike/dozvole, sistemske logove i pregled registrovanih modula.
+- Admin API omogućava pregled zadnjih logova, brisanje logova i pregled učitanih modula.
 - Profil u gornjoj traci sadrži samo lične postavke: jezik, temu, promjenu vlastite lozinke i odjavu.
 - Postojeće SQLite baze dobijaju novu kolonu migracijom. Postojeći računi se ne prisiljavaju automatski na promjenu lozinke; novo kreirani računi i resetovane lozinke zahtijevaju promjenu.
