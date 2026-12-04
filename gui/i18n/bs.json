@@ -13,7 +13,8 @@
   },
   "nav": {
     "ai_agent": "AI Asistent",
-    "system_info": "Status Sistema"
+    "system_info": "Status Sistema",
+    "admin": "Administracija"
   },
   "top": {
     "voice_idle": "Glasovne komande",
@@ -39,5 +40,17 @@
     "role": "Uloga",
     "allowed_modules": "Dozvoljeni moduli",
     "delete": "Obriši"
+  },
+  "password_change": {
+    "title": "Obavezna promjena lozinke",
+    "notice": "Prije nastavka morate postaviti novu lozinku.",
+    "confirm": "Potvrdi novu lozinku",
+    "submit": "Promijeni lozinku i nastavi",
+    "minimum": "Nova lozinka mora imati najmanje 4 karaktera.",
+    "mismatch": "Potvrda lozinke se ne podudara.",
+    "different": "Nova lozinka mora biti drugačija od stare.",
+    "enter_password": "Unesi novu lozinku.",
+    "complete_fields": "Popuni sva tri polja za promjenu lozinke.",
+    "saved": "Lozinka je uspješno promijenjena."
   }
 }
