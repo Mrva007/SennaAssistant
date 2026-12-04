@@ -1,0 +1,30 @@
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+    <h2>Status Hardvera i Servisa</h2>
+    <button class="btn" onclick="refreshStats()">Osvježi podatke</button>
+  </div>
+  <div id="stats-grid" class="grid">Učitavanje...</div>
+</div>
+
+<script>
+async function refreshStats() {
+  const res = await Senna.callAction('system_info', 'get_stats', {});
+  if (res.status !== 'ok') {
+    document.getElementById('stats-grid').innerHTML = `<p style="color:#f87171">${res.message}</p>`;
+    return;
+  }
+  const d = res.data;
+  const ollamaStatus = d.ollama.running
+    ? `<span style="color:#4ade80">Aktivan (${d.ollama.models.length} modela)</span>`
+    : `<span style="color:#f87171">Nije pokrenut</span>`;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-box"><small>CPU Opterećenje</small><strong>${d.cpu_percent}%</strong></div>
+    <div class="stat-box"><small>RAM Memorija</small><strong>${d.ram_used_gb} / ${d.ram_total_gb} GB (${d.ram_percent}%)</strong></div>
+    <div class="stat-box"><small>Slobodno na D:</small><strong>${d.disk_free_gb} GB</strong></div>
+    <div class="stat-box"><small>Ollama AI Engine</small><strong>${ollamaStatus}</strong></div>
+    <div class="stat-box" style="grid-column: 1 / -1;"><small>Dostupni lokalni modeli</small><strong>${d.ollama.models.join(', ') || 'Nema detektovanih modela'}</strong></div>
+  `;
+}
+refreshStats();
+</script>

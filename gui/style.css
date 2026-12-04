@@ -1,0 +1,35 @@
+:root {
+  --bg: #0f1115;
+  --panel: #161920;
+  --border: #262b36;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --accent: #3b82f6;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+.layout { display: flex; height: 100vh; }
+.sidebar { width: 240px; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.brand h1 { font-size: 1.1rem; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+.dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+#menu { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.nav-item { background: transparent; border: none; color: var(--muted); text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; transition: 0.15s; }
+.nav-item:hover, .nav-item.active { background: #1f2430; color: var(--text); }
+.nav-item.active { border-left: 3px solid var(--accent); }
+.sidebar-footer { font-size: 0.75rem; color: var(--muted); padding-top: 12px; border-top: 1px solid var(--border); }
+.content { flex: 1; padding: 24px; overflow-y: auto; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.btn { background: var(--accent); color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; }
+.btn:hover { opacity: 0.9; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.stat-box { background: var(--bg); border: 1px solid var(--border); padding: 14px; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
+.stat-box small { color: var(--muted); font-size: 0.8rem; }
+.stat-box strong { font-size: 1.1rem; }
+@media (max-width: 700px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; flex-direction: row; align-items: center; overflow-x: auto; padding: 10px; }
+  .brand, .sidebar-footer { display: none; }
+  #menu { flex-direction: row; }
+}

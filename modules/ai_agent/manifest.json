@@ -1,0 +1,13 @@
+{
+  "id": "ai_agent",
+  "name": "AI Asistent",
+  "version": "1.0.0",
+  "icon": "bot",
+  "enabled": true,
+  "gui": {
+    "show_in_menu": true,
+    "menu_order": 0,
+    "entry_view": "ui.html"
+  },
+  "actions": []
+}

@@ -1,0 +1,60 @@
+Izbor tehnologije za Core
+Idemo na čisti Python (FastAPI + Uvicorn + SQLite u WAL modu) bez teških AI frameworka (bez LangChain-a i sličnih glomaznih paketa).
+
+Zašto: Već imaš Python instaliran, integracija sa Olamom, yt-dlp, audio/video obradom i PDF/Excel bibliotekama je nativna, a bez teških paketa cijeli Core troši ispod 80–100 MB RAM-a i pokreće se za manje od sekunde.
+
+Prijedlog jasnih faza razvoja za D:\SennaSystem
+Da bi sistem od prvog dana bio upotrebljiv i da se ne izgubiš u moru ideja, evo kako dijelimo izgradnju u 5 logičnih faza:
+
+Faza 1: Temelj — Core + Tamni Web GUI + Prvi CLI test modul
+Cilj: Podignuti server na http://localhost:8000 sa modernim tamnim interfejsom (koji odmah radi i na PC-u i na telefonu u lokalnoj mreži).
+
+Šta sadrži:
+
+SQLite baza (data/core.db) u WAL modu + osnovna autentifikacija (API token).
+
+Plugin Loader: Automatski čita folder /modules, pronalazi manifest.json i generiše meni u GUI-ju.
+
+WebSocket kanal: Živa veza između Core-a i ekrana.
+
+Jedan mali testni modul (npr. system_info ili yt_downloader) da vidiš kako dugme u GUI-ju pokreće CLI skriptu i vraća rezultat.
+
+Faza 2: Mozak — LLM Router + AI Agent sa alatima
+Cilj: Ubaciti chat prozor u GUI i povezati ga sa tvojom lokalnom Olamom (sa opcijom da kasnije jednim klikom prebaciš na Cloud API).
+
+Šta sadrži:
+
+Lagana agent petlja (core/agent.py, ~150 linija koda) koja čita sve module označene sa "expose_to_agent": true.
+
+Kada napišeš poruku u chatu, agent sam prepoznaje koji CLI alat treba pokrenuti, izvršava ga i vraća ti odgovor.
+
+Faza 3: Baza znanja (Biblioteka + Obsidian integracija)
+Cilj: Povezati tvoj folder sa dokumentima (Markdown/Obsidian, PDF, Word, Excel) i dati agentu pamćenje.
+
+Šta sadrži:
+
+Modul biblioteka sa brzim SQLite FTS5 indeksom (kasnije i vektorskom pretragom).
+
+Praćenje promjena u folderu i pretraga kroz GUI i preko AI agenta.
+
+Faza 4: Prvi praktični sateliti (YouTube Downloader + Kuharica + Media Player)
+Cilj: Dodavanje svakodnevnih alata po istom manifest.json šablonu, bez diranja Core-a.
+
+Šta sadrži:
+
+yt_downloader (skidanje MP3/MP4 + opcija automatske transkripcije preko Whispera u biblioteku).
+
+kuharica (tvoja baza recepata, pretraga po sastojcima koje imaš u frižideru).
+
+media_player (pregled i strimovanje lokalnog audio/video sadržaja na PC i telefon).
+
+Faza 5: Mobilnost, Glas i Teren (Auto AI + Porodična lokacija + Offline karte + OBD)
+Cilj: Povezivanje telefona (Android/iPhone) i auta sa kućnim Core-om preko Tailscale VPN-a.
+
+Šta sadrži:
+
+Glasovni mod (Faster-Whisper za govor u tekst + Piper za tekst u govor) prilagođen za korištenje u autu.
+
+lokacija modul (prijem GPS koordinata članova porodice + offline karte preko MapLibre/PMTiles).
+
+obd_mehanicar modul (čitanje grešaka i parametara auta + pomoć AI agenta u dijagnostici).
