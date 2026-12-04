@@ -12,7 +12,7 @@ Lokalni, lagani i modularni lični AI asistent dizajniran po arhitekturi **"Thin
 
 - [x] **Faza 1 — Jezgro i prvi modul:** FastAPI Core, SQLite WAL baza, dinamički loader modula, Web GUI i `system_info` modul (CPU, RAM, disk, lista Ollama modela).
 - [x] **Faza 2 — AI Agent i Function Calling:** `llm_router.py`, `agent.py` petlja za automatsko pozivanje CLI alata iz modula i `ai_agent` chat interfejs.
-- [x] **Faza 2.5 — Temelji interfejsa i sigurnost:** Login ekran, `admin` / `user` uloge, fiksna gornja traka (glasovni indikator + korisnički profil), Dark/Light tema i dinamički JSON multi-jezik (`BS`, `EN`, `FR`).
+- [x] **Faza 2.5 — Temelji interfejsa i sigurnost:** Login ekran, `admin` / `user` uloge, obavezna promjena početne lozinke, aktivne sesije, zaseban modul Administracija, kompaktni korisnički profil, Dark/Light tema i dinamički JSON multi-jezik (`BS`, `EN`, `FR`).
 - [ ] **Faza 3 — Biblioteka znanja:** Integracija Obsidian bilješki i SQLite FTS5 indeksiranje PDF, Word i Excel dokumenata.
 - [ ] **Faza 4+ — Dodatni sateliti:** YouTube downloader, Kuharica, OBD auto dijagnostika, porodično dijeljenje lokacije i glasovne komande (Whisper).
 
@@ -36,3 +36,12 @@ SennaAssistant/
 │   └── system_info/     # Sistemske informacije i status Olame
 └── pokreni.bat          # Brzo lokalno pokretanje na Windowsu
 ```
+
+
+## Korisnički računi i administracija
+
+- Početni administratorski račun na novoj instalaciji je `admin / admin123`; prva prijava obavezno vodi na promjenu lozinke.
+- Svaki novokreirani račun mora promijeniti početnu lozinku prije pristupa modulima, agentu ili administraciji.
+- Administracija je izdvojena u `modules/admin/`; modul je dostupan samo korisnicima s ulogom `admin`.
+- Profil u gornjoj traci sadrži samo lične postavke: jezik, temu, promjenu vlastite lozinke i odjavu.
+- Postojeće SQLite baze dobijaju novu kolonu migracijom. Postojeći računi se ne prisiljavaju automatski na promjenu lozinke; novo kreirani računi i resetovane lozinke zahtijevaju promjenu.
