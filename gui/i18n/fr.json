@@ -39,7 +39,12 @@
     "add_user": "Ajouter un utilisateur",
     "role": "Rôle",
     "allowed_modules": "Modules autorisés",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "tab_users": "Utilisateurs et autorisations",
+    "tab_logs": "Journaux système",
+    "tab_modules": "Modules",
+    "clear_logs": "Effacer les journaux",
+    "reset_password": "Réinitialiser le mot de passe"
   },
   "password_change": {
     "title": "Changement de mot de passe obligatoire",
@@ -52,5 +57,12 @@
     "enter_password": "Saisissez un nouveau mot de passe.",
     "complete_fields": "Remplissez les trois champs du mot de passe.",
     "saved": "Le mot de passe a été changé."
+  },
+  "auth": {
+    "force_change_title": "Changement de mot de passe obligatoire",
+    "force_change_desc": "Vous devez définir un nouveau mot de passe avant de continuer.",
+    "confirm_password": "Confirmer le nouveau mot de passe",
+    "passwords_mismatch": "La confirmation du mot de passe ne correspond pas.",
+    "same_password_error": "Le nouveau mot de passe doit être différent de l’ancien."
   }
 }
