@@ -61,3 +61,26 @@
 .admin-empty{padding:18px;text-align:center;color:var(--muted)}
 @media(max-width:900px){.admin-create-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.settings-panel{padding:18px}.admin-create-grid{grid-template-columns:1fr}.admin-page-header{flex-direction:column}.admin-panel{padding:13px}}
+
+
+/* Administration tabs, logs and module inventory */
+.admin-tabs{display:flex;flex-wrap:wrap;gap:7px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.admin-tab{padding:9px 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-weight:600}
+.admin-tab:hover{background:var(--raised);color:var(--text)}
+.admin-tab.active{background:var(--raised);border-color:var(--border);color:var(--accent)}
+.admin-tab-panel{display:flex;flex-direction:column;gap:18px}
+.admin-panel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.admin-panel-toolbar h3{margin:0}
+.admin-toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-log-filters{display:flex;gap:12px;max-width:560px;margin:0 0 14px}
+.admin-log-filters>div{flex:1;min-width:0}
+.admin-log-filters label{margin-top:0}
+.admin-log-table{min-width:760px}
+.admin-log-output{max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:.8rem}
+.admin-status.failed{color:#e46c75;background:#e46c7520}
+@media(max-width:600px){
+  .admin-tabs{gap:4px}
+  .admin-tab{flex:1;padding:8px 7px;font-size:.78rem}
+  .admin-panel-toolbar{align-items:flex-start;flex-direction:column}
+  .admin-log-filters{flex-direction:column;gap:4px}
+}
