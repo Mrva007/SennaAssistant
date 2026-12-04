@@ -39,7 +39,12 @@
     "add_user": "Dodaj korisnika",
     "role": "Uloga",
     "allowed_modules": "Dozvoljeni moduli",
-    "delete": "Obriši"
+    "delete": "Obriši",
+    "tab_users": "Korisnici i dozvole",
+    "tab_logs": "Sistemski logovi",
+    "tab_modules": "Moduli",
+    "clear_logs": "Očisti logove",
+    "reset_password": "Reset lozinke"
   },
   "password_change": {
     "title": "Obavezna promjena lozinke",
@@ -52,5 +57,12 @@
     "enter_password": "Unesi novu lozinku.",
     "complete_fields": "Popuni sva tri polja za promjenu lozinke.",
     "saved": "Lozinka je uspješno promijenjena."
+  },
+  "auth": {
+    "force_change_title": "Obavezna promjena lozinke",
+    "force_change_desc": "Prije nastavka morate postaviti novu lozinku.",
+    "confirm_password": "Potvrdi novu lozinku",
+    "passwords_mismatch": "Potvrda lozinke se ne podudara.",
+    "same_password_error": "Nova lozinka mora biti drugačija od stare."
   }
 }
