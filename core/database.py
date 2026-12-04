@@ -3,6 +3,7 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "core.db"
 
+
 def get_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
@@ -11,8 +12,10 @@ def get_db():
     conn.execute("PRAGMA synchronous=NORMAL;")
     return conn
 
+
 def init_db():
     from core.auth import hash_password
+
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = get_db()
     conn.executescript("""
@@ -26,6 +29,7 @@ def init_db():
       password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'user',
       theme TEXT NOT NULL DEFAULT 'dark', lang TEXT NOT NULL DEFAULT 'bs',
       allowed_modules TEXT NOT NULL DEFAULT '["ai_agent"]',
+      must_change_password INTEGER NOT NULL DEFAULT 1,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS sessions (
@@ -33,8 +37,20 @@ def init_db():
       FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
     );
     """)
+
+    try:
+        conn.execute(
+            "ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0"
+        )
+    except Exception:
+        pass
+
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
-        conn.execute("INSERT INTO users (username,password_hash,role,theme,lang,allowed_modules) VALUES (?,?,?,?,?,?)",
-                     ("admin", hash_password("admin123"), "admin", "dark", "bs", "[]"))
+        conn.execute(
+            """INSERT INTO users
+               (username,password_hash,role,theme,lang,allowed_modules,must_change_password)
+               VALUES (?,?,?,?,?,?,?)""",
+            ("admin", hash_password("admin123"), "admin", "dark", "bs", "[]", 1),
+        )
     conn.commit()
     conn.close()
