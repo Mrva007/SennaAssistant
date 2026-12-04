@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "code": "fr",
+    "name": "Français"
+  },
+  "login": {
+    "title": "Connexion à SennaAssistant",
+    "username": "Nom d’utilisateur",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "error": "Nom d’utilisateur ou mot de passe invalide.",
+    "default_hint": "Première connexion : admin / admin123 — changez le mot de passe après connexion."
+  },
+  "nav": {
+    "ai_agent": "Assistant IA",
+    "system_info": "État du système"
+  },
+  "top": {
+    "voice_idle": "Commandes vocales",
+    "voice_listening": "Écoute…",
+    "voice_no_mic": "Microphone indisponible",
+    "profile": "Profil"
+  },
+  "settings": {
+    "title": "Paramètres utilisateur",
+    "language": "Langue",
+    "theme": "Thème",
+    "theme_dark": "Sombre",
+    "theme_light": "Clair",
+    "change_password": "Changer le mot de passe",
+    "old_password": "Ancien mot de passe",
+    "new_password": "Nouveau mot de passe",
+    "save": "Enregistrer",
+    "logout": "Déconnexion"
+  },
+  "admin": {
+    "users_title": "Gestion des utilisateurs",
+    "add_user": "Ajouter un utilisateur",
+    "role": "Rôle",
+    "allowed_modules": "Modules autorisés",
+    "delete": "Supprimer"
+  }
+}

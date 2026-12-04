@@ -1,25 +1,6 @@
 {
-  "id": "system_info",
-  "name": "Status Sistema",
-  "version": "1.0.0",
-  "icon": "cpu",
-  "enabled": true,
-  "gui": {
-    "show_in_menu": true,
-    "menu_order": 1,
-    "entry_view": "ui.html"
-  },
-  "cli": {
-    "executable": "python",
-    "script": "cli.py"
-  },
-  "actions": [
-    {
-      "action_id": "get_stats",
-      "description": "Vraća trenutno zauzeće CPU-a, RAM-a, diska i status Ollame.",
-      "expose_to_agent": true,
-      "cli_args_template": ["stats"],
-      "parameters": {}
-    }
-  ]
+  "id":"system_info","name":"Status Sistema","name_key":"nav.system_info","version":"1.0.0","icon":"cpu","enabled":true,
+  "gui":{"show_in_menu":true,"menu_order":1,"entry_view":"ui.html"},
+  "cli":{"executable":"python","script":"cli.py"},
+  "actions":[{"action_id":"get_stats","description":"Vraća trenutno zauzeće CPU-a, RAM-a, diska i status Ollame.","expose_to_agent":true,"cli_args_template":["stats"],"parameters":{}}]
 }

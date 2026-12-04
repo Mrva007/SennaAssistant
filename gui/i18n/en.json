@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "code": "en",
+    "name": "English"
+  },
+  "login": {
+    "title": "Sign in to SennaAssistant",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "error": "Invalid username or password.",
+    "default_hint": "First login: admin / admin123 — change your password after signing in."
+  },
+  "nav": {
+    "ai_agent": "AI Assistant",
+    "system_info": "System Status"
+  },
+  "top": {
+    "voice_idle": "Voice commands",
+    "voice_listening": "Listening…",
+    "voice_no_mic": "Microphone unavailable",
+    "profile": "Profile"
+  },
+  "settings": {
+    "title": "User settings",
+    "language": "Language",
+    "theme": "Theme",
+    "theme_dark": "Dark",
+    "theme_light": "Light",
+    "change_password": "Change password",
+    "old_password": "Current password",
+    "new_password": "New password",
+    "save": "Save",
+    "logout": "Log out"
+  },
+  "admin": {
+    "users_title": "User management",
+    "add_user": "Add user",
+    "role": "Role",
+    "allowed_modules": "Allowed modules",
+    "delete": "Delete"
+  }
+}

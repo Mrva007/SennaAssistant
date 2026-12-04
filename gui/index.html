@@ -1,25 +1,30 @@
 <!DOCTYPE html>
-<html lang="bs">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SennaAssistant</title>
-  <link rel="stylesheet" href="/gui/style.css" />
-</head>
-<body>
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="dot" id="ws-dot"></span>
-        <h1>SennaAssistant</h1>
-      </div>
-      <nav id="menu"></nav>
-      <div class="sidebar-footer">Core v0.1 • Lokalni mod</div>
-    </aside>
-    <main class="content" id="workspace">
-      <div class="card"><h2>Dobrodošao u SennaAssistant</h2><p>Odaberi modul iz lijevog menija.</p></div>
-    </main>
-  </div>
-  <script src="/gui/app.js"></script>
-</body>
-</html>
+<html lang="bs" data-theme="dark"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light"><title>SennaAssistant</title>
+<link rel="stylesheet" href="/gui/style.css"></head><body>
+<section id="login-screen" class="auth-screen" hidden><form id="login-form" class="auth-card">
+<div class="brand-mark">S</div><h1 data-i18n="login.title">SennaAssistant</h1>
+<label for="login-username" data-i18n="login.username">Korisničko ime</label><input id="login-username" name="username" autocomplete="username" required>
+<label for="login-password" data-i18n="login.password">Lozinka</label><input id="login-password" name="password" type="password" autocomplete="current-password" required>
+<p id="login-error" class="error-text" role="alert"></p><button class="btn primary full-width" type="submit" data-i18n="login.submit">Prijavi se</button>
+<small class="muted" data-i18n="login.default_hint">Prva prijava: admin / admin123</small></form></section>
+<div id="app-shell" class="layout" hidden><aside class="sidebar"><div class="brand"><span class="brand-mark small">S</span><h1>SennaAssistant</h1></div><nav id="menu"></nav><div class="sidebar-footer"><span id="ws-dot" class="status-dot"></span>Core v0.2.5</div></aside>
+<main class="main-area"><header class="topbar"><h2 id="module-title">SennaAssistant</h2><div class="topbar-actions">
+<button id="voice-pill" class="voice-pill" type="button" aria-pressed="false"><canvas id="voice-wave" width="90" height="26"></canvas><span id="voice-label" data-i18n="top.voice_idle">Glasovne komande</span></button>
+<button id="profile-btn" class="profile-button" type="button"><span id="profile-avatar" class="avatar">A</span><span class="profile-meta"><strong id="profile-name">Admin</strong><small id="profile-role">admin</small></span><span>⌄</span></button></div></header>
+<section id="workspace" class="workspace"><div class="card">Odaberi modul iz lijevog menija.</div></section></main></div>
+<div id="profile-overlay" class="overlay" hidden><section class="settings-panel" role="dialog" aria-modal="true">
+<div class="panel-heading"><h2 data-i18n="settings.title">Korisničke postavke</h2><button id="close-profile" class="icon-button" type="button">×</button></div>
+<form id="preferences-form"><label>Korisničko ime</label><input id="pref-username" autocomplete="username">
+<label data-i18n="settings.language">Jezik</label><select id="pref-language"></select>
+<label data-i18n="settings.theme">Tema</label><div class="theme-switch"><button type="button" data-theme-choice="dark" data-i18n="settings.theme_dark">Tamna</button><button type="button" data-theme-choice="light" data-i18n="settings.theme_light">Svijetla</button></div>
+<label data-i18n="settings.old_password">Stara lozinka</label><input id="pref-old-password" type="password" autocomplete="current-password">
+<label data-i18n="settings.new_password">Nova lozinka</label><input id="pref-new-password" type="password" minlength="4" autocomplete="new-password">
+<p id="preferences-message" class="muted"></p><button class="btn primary full-width" type="submit" data-i18n="settings.save">Sačuvaj</button></form>
+<section id="admin-section" class="admin-section" hidden><h3 data-i18n="admin.users_title">Korisnici</h3><div id="admin-users" class="admin-users"></div>
+<form id="add-user-form"><h4 data-i18n="admin.add_user">Dodaj korisnika</h4><input name="username" placeholder="Username" required minlength="2"><input name="password" type="password" placeholder="Password" required minlength="4">
+<label data-i18n="admin.role">Uloga</label><select name="role"><option value="user">user</option><option value="admin">admin</option></select>
+<label data-i18n="admin.allowed_modules">Dozvoljeni moduli</label><div id="new-user-modules" class="module-checks"></div><button class="btn" type="submit" data-i18n="admin.add_user">Dodaj korisnika</button></form></section>
+<button id="logout-btn" class="btn danger full-width" type="button" data-i18n="settings.logout">Odjavi se</button></section></div>
+<script src="/gui/app.js"></script></body></html>

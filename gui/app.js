@@ -1,65 +1,32 @@
-const Senna = {
-  ws: null,
-
-  async init() {
-    this.connectWS();
-    await this.loadMenu();
-  },
-
-  connectWS() {
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    this.ws = new WebSocket(`${proto}//${location.host}/ws`);
-    this.ws.onopen = () => document.getElementById('ws-dot').classList.add('online');
-    this.ws.onclose = () => {
-      document.getElementById('ws-dot').classList.remove('online');
-      setTimeout(() => this.connectWS(), 3000);
-    };
-  },
-
-  async loadMenu() {
-    const res = await fetch('/api/modules').then(r => r.json());
-    const menu = document.getElementById('menu');
-    menu.innerHTML = '';
-
-    const visible = res.modules
-      .filter(m => m.gui && m.gui.show_in_menu)
-      .sort((a, b) => (a.gui.menu_order || 99) - (b.gui.menu_order || 99));
-
-    visible.forEach((mod, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'nav-item';
-      btn.textContent = mod.name;
-      btn.onclick = () => this.openModule(mod.id, btn);
-      menu.appendChild(btn);
-      if (idx === 0) this.openModule(mod.id, btn);
-    });
-  },
-
-  async openModule(moduleId, btnEl) {
-    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-    if (btnEl) btnEl.classList.add('active');
-
-    const html = await fetch(`/api/modules/${moduleId}/ui`).then(r => r.text());
-    const workspace = document.getElementById('workspace');
-    workspace.innerHTML = html;
-
-    // Izvršavanje <script> tagova unutar učitanog modula
-    workspace.querySelectorAll('script').forEach(oldScript => {
-      const newScript = document.createElement('script');
-      newScript.textContent = oldScript.textContent;
-      document.body.appendChild(newScript);
-      oldScript.remove();
-    });
-  },
-
-  async callAction(moduleId, actionId, payload = {}) {
-    const res = await fetch(`/api/modules/${moduleId}/${actionId}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    return await res.json();
-  }
-};
-
-window.addEventListener('DOMContentLoaded', () => Senna.init());
+const Senna={
+ ws:null,user:null,modules:[],translations:{},language:"bs",audioContext:null,analyser:null,microphone:null,animationFrame:null,
+ async request(url,options={}){const r=await fetch(url,{credentials:"same-origin",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||"Request failed");return d},
+ async init(){this.drawIdleWave();const on=(id,event,fn)=>document.getElementById(id).addEventListener(event,fn);
+ on("login-form","submit",e=>this.login(e));on("profile-btn","click",()=>this.openProfile());on("close-profile","click",()=>this.closeProfile());on("profile-overlay","click",e=>{if(e.target.id==="profile-overlay")this.closeProfile()});on("preferences-form","submit",e=>this.savePreferences(e));on("logout-btn","click",()=>this.logout());on("voice-pill","click",()=>this.toggleVoice());on("pref-language","change",e=>this.changeLanguage(e.target.value));on("add-user-form","submit",e=>this.createUser(e));
+ document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>this.setTheme(b.dataset.themeChoice,true)));
+ try{this.user=(await this.request("/api/auth/me")).user;await this.showApplication()}catch(_){this.showLogin()}},
+ showLogin(){document.getElementById("login-screen").hidden=false;document.getElementById("app-shell").hidden=true;this.loadTranslations("bs")},
+ async login(e){e.preventDefault();const f=new FormData(e.currentTarget);try{this.user=(await this.request("/api/auth/login",{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})})).user;e.currentTarget.reset();await this.showApplication()}catch(err){document.getElementById("login-error").textContent=err.message}},
+ async showApplication(){document.getElementById("login-screen").hidden=true;document.getElementById("app-shell").hidden=false;this.setTheme(this.user.theme||"dark",false);await this.loadTranslations(this.user.lang||"bs");await this.loadLanguages();await this.loadMenu();this.updateProfile();this.connectWS()},
+ async loadTranslations(code){try{const r=await fetch("/gui/i18n/"+encodeURIComponent(code)+".json");if(!r.ok)throw Error();this.translations=await r.json();this.language=code;document.documentElement.lang=code;document.querySelectorAll("[data-i18n]").forEach(el=>{const t=this.t(el.dataset.i18n);if(t)el.textContent=t});if(this.user)this.updateProfile()}catch(_){this.translations={}}},
+ t(key){return key.split(".").reduce((o,k)=>o&&o[k],this.translations)||key},
+ async loadLanguages(){const d=await this.request("/api/i18n/languages"),s=document.getElementById("pref-language");s.innerHTML="";d.languages.forEach(l=>{const o=document.createElement("option");o.value=l.code;o.textContent=l.name;s.appendChild(o)});s.value=this.language},
+ async changeLanguage(code){await this.loadTranslations(code);if(this.user){this.user.lang=code;await this.request("/api/auth/preferences",{method:"PATCH",body:JSON.stringify({lang:code})})}},
+ setTheme(theme,persist){document.documentElement.dataset.theme=theme;document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===theme));if(persist&&this.user){this.user.theme=theme;this.request("/api/auth/preferences",{method:"PATCH",body:JSON.stringify({theme})}).catch(console.error)}},
+ updateProfile(){if(!this.user)return;document.getElementById("profile-name").textContent=this.user.username;document.getElementById("profile-role").textContent=this.user.role;document.getElementById("profile-avatar").textContent=this.user.username[0].toUpperCase();document.getElementById("pref-username").value=this.user.username;document.getElementById("pref-language").value=this.user.lang;document.getElementById("admin-section").hidden=this.user.role!=="admin"},
+ async loadMenu(){this.modules=(await this.request("/api/modules")).modules.filter(m=>m.gui&&m.gui.show_in_menu).sort((a,b)=>(a.gui.menu_order??99)-(b.gui.menu_order??99)||a.name.localeCompare(b.name));const menu=document.getElementById("menu");menu.innerHTML="";this.modules.forEach((m,i)=>{const b=document.createElement("button");b.className="nav-item";const key=m.name_key||("nav."+m.id);b.textContent=this.t(key)===key?m.name:this.t(key);b.onclick=()=>this.openModule(m.id,b);menu.appendChild(b);if(i===0)this.openModule(m.id,b)});if(!this.modules.length)document.getElementById("workspace").textContent="Nemate dozvolu za pristup modulima.";this.renderModuleChecks()},
+ async openModule(id,button){document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));if(button)button.classList.add("active");const m=this.modules.find(x=>x.id===id),key=m&&(m.name_key||("nav."+id));document.getElementById("module-title").textContent=m?(this.t(key)===key?m.name:this.t(key)):"SennaAssistant";try{const r=await fetch("/api/modules/"+encodeURIComponent(id)+"/ui",{credentials:"same-origin"});if(!r.ok)throw Error((await r.json()).detail||"Module unavailable");const w=document.getElementById("workspace");w.innerHTML=await r.text();w.querySelectorAll("script").forEach(old=>{const s=document.createElement("script");if(old.src)s.src=old.src;else s.textContent=old.textContent;document.body.appendChild(s);old.remove()})}catch(e){document.getElementById("workspace").textContent=e.message}},
+ async callAction(mid,aid,payload={}){return this.request("/api/modules/"+encodeURIComponent(mid)+"/"+encodeURIComponent(aid),{method:"POST",body:JSON.stringify(payload)})},
+ connectWS(){if(this.ws&&this.ws.readyState<2)return;const p=location.protocol==="https:"?"wss:":"ws:";this.ws=new WebSocket(p+"//"+location.host+"/ws");this.ws.onopen=()=>document.getElementById("ws-dot").classList.add("online");this.ws.onclose=()=>document.getElementById("ws-dot").classList.remove("online")},
+ async openProfile(){document.getElementById("profile-overlay").hidden=false;document.getElementById("preferences-message").textContent="";this.updateProfile();if(this.user.role==="admin")await this.loadAdminUsers()},
+ closeProfile(){document.getElementById("profile-overlay").hidden=true},
+ async savePreferences(e){e.preventDefault();const old=document.getElementById("pref-old-password").value,nw=document.getElementById("pref-new-password").value,p={username:document.getElementById("pref-username").value.trim()};if(nw){p.old_password=old;p.password=nw}try{this.user=(await this.request("/api/auth/preferences",{method:"PATCH",body:JSON.stringify(p)})).user;document.getElementById("pref-old-password").value="";document.getElementById("pref-new-password").value="";document.getElementById("preferences-message").textContent="Sačuvano.";this.updateProfile()}catch(err){document.getElementById("preferences-message").textContent=err.message}},
+ async logout(){await this.request("/api/auth/logout",{method:"POST"}).catch(()=>{});if(this.ws)this.ws.close();this.user=null;this.showLogin()},
+ renderModuleChecks(){const c=document.getElementById("new-user-modules");c.innerHTML="";this.modules.forEach(m=>{const l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.value=m.id;i.checked=m.id==="ai_agent";l.append(i,document.createTextNode(m.name));c.appendChild(l)})},
+ async loadAdminUsers(){const d=await this.request("/api/admin/users"),c=document.getElementById("admin-users");c.innerHTML="";d.users.forEach(u=>{const row=document.createElement("div");row.className="user-row";const info=document.createElement("div"),name=document.createElement("strong"),role=document.createElement("small");name.textContent=u.username;role.textContent=u.role;info.append(name,role);row.append(info);if(u.id!==this.user.id){const b=document.createElement("button");b.textContent=this.t("admin.delete");b.onclick=async()=>{if(confirm("Obrisati korisnika "+u.username+"?")){await this.request("/api/admin/users/"+u.id,{method:"DELETE"});this.loadAdminUsers()}};row.append(b)}c.append(row)})},
+ async createUser(e){e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f).entries()),allowed=[...document.querySelectorAll("#new-user-modules input:checked")].map(x=>x.value);try{await this.request("/api/admin/users",{method:"POST",body:JSON.stringify({...d,allowed_modules:allowed})});f.reset();this.renderModuleChecks();await this.loadAdminUsers()}catch(err){alert(err.message)}},
+ drawIdleWave(){const c=document.getElementById("voice-wave");if(!c)return;const x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--accent");x.beginPath();x.moveTo(2,13);x.lineTo(88,13);x.stroke()},
+ async toggleVoice(){const label=document.getElementById("voice-label");if(this.analyser){this.stopVoice();return}if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext){label.textContent=this.t("top.voice_no_mic");return}try{this.microphone=await navigator.mediaDevices.getUserMedia({audio:true});this.audioContext=new AudioContext();this.analyser=this.audioContext.createAnalyser();this.analyser.fftSize=256;this.audioContext.createMediaStreamSource(this.microphone).connect(this.analyser);document.getElementById("voice-pill").classList.add("listening");document.getElementById("voice-pill").setAttribute("aria-pressed","true");label.textContent=this.t("top.voice_listening");this.animateWave()}catch(_){label.textContent=this.t("top.voice_no_mic");this.stopVoice()}},
+ animateWave(){if(!this.analyser)return;const c=document.getElementById("voice-wave"),x=c.getContext("2d"),a=new Uint8Array(this.analyser.frequencyBinCount);this.analyser.getByteTimeDomainData(a);x.clearRect(0,0,c.width,c.height);x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--accent");x.beginPath();a.forEach((v,i)=>{const px=i/(a.length-1)*c.width,py=v/255*c.height;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();this.animationFrame=requestAnimationFrame(()=>this.animateWave())},
+ stopVoice(){if(this.animationFrame)cancelAnimationFrame(this.animationFrame);if(this.microphone)this.microphone.getTracks().forEach(t=>t.stop());if(this.audioContext)this.audioContext.close().catch(()=>{});this.audioContext=this.analyser=this.microphone=this.animationFrame=null;document.getElementById("voice-pill").classList.remove("listening");document.getElementById("voice-pill").setAttribute("aria-pressed","false");document.getElementById("voice-label").textContent=this.t("top.voice_idle");this.drawIdleWave()}
+};window.Senna=Senna;window.addEventListener("DOMContentLoaded",()=>Senna.init());

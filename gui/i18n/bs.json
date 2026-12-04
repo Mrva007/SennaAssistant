@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "code": "bs",
+    "name": "Bosanski"
+  },
+  "login": {
+    "title": "Prijava u SennaAssistant",
+    "username": "Korisničko ime",
+    "password": "Lozinka",
+    "submit": "Prijavi se",
+    "error": "Neispravno korisničko ime ili lozinka.",
+    "default_hint": "Prva prijava: admin / admin123 — promijeni lozinku nakon prijave."
+  },
+  "nav": {
+    "ai_agent": "AI Asistent",
+    "system_info": "Status Sistema"
+  },
+  "top": {
+    "voice_idle": "Glasovne komande",
+    "voice_listening": "Slušam…",
+    "voice_no_mic": "Mikrofon nije dostupan",
+    "profile": "Profil"
+  },
+  "settings": {
+    "title": "Korisničke postavke",
+    "language": "Jezik",
+    "theme": "Tema",
+    "theme_dark": "Tamna",
+    "theme_light": "Svijetla",
+    "change_password": "Promijeni lozinku",
+    "old_password": "Stara lozinka",
+    "new_password": "Nova lozinka",
+    "save": "Sačuvaj",
+    "logout": "Odjavi se"
+  },
+  "admin": {
+    "users_title": "Upravljanje korisnicima",
+    "add_user": "Dodaj korisnika",
+    "role": "Uloga",
+    "allowed_modules": "Dozvoljeni moduli",
+    "delete": "Obriši"
+  }
+}
