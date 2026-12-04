@@ -39,7 +39,12 @@
     "add_user": "Add user",
     "role": "Role",
     "allowed_modules": "Allowed modules",
-    "delete": "Delete"
+    "delete": "Delete",
+    "tab_users": "Users and permissions",
+    "tab_logs": "System logs",
+    "tab_modules": "Modules",
+    "clear_logs": "Clear logs",
+    "reset_password": "Reset password"
   },
   "password_change": {
     "title": "Password change required",
@@ -52,5 +57,12 @@
     "enter_password": "Enter a new password.",
     "complete_fields": "Complete all three password fields.",
     "saved": "Password changed successfully."
+  },
+  "auth": {
+    "force_change_title": "Password change required",
+    "force_change_desc": "You must set a new password before continuing.",
+    "confirm_password": "Confirm new password",
+    "passwords_mismatch": "The password confirmation does not match.",
+    "same_password_error": "The new password must be different from the current password."
   }
 }
