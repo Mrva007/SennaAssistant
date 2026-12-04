@@ -375,6 +375,45 @@ def admin_delete(user_id: int, user: dict = Depends(require_admin)):
     return {"status": "ok"}
 
 
+
+@app.get("/api/admin/logs")
+def admin_logs(limit: int = 100, user: dict = Depends(require_admin)):
+    limit = max(1, min(limit, 1000))
+    conn = get_db()
+    rows = conn.execute(
+        """SELECT id,module,action,status,output,created_at
+           FROM logs ORDER BY id DESC LIMIT ?""",
+        (limit,),
+    ).fetchall()
+    conn.close()
+    return {"status": "ok", "logs": [dict(row) for row in rows]}
+
+
+@app.delete("/api/admin/logs")
+def admin_clear_logs(user: dict = Depends(require_admin)):
+    conn = get_db()
+    conn.execute("DELETE FROM logs")
+    conn.commit()
+    conn.close()
+    return {"status": "ok"}
+
+
+@app.get("/api/admin/system-modules")
+def admin_system_modules(user: dict = Depends(require_admin)):
+    modules = []
+    for module_id, module in MODULES.items():
+        modules.append({
+            "id": module.get("id", module_id),
+            "name": module.get("name", module_id),
+            "version": module.get("version", ""),
+            "enabled": bool(module.get("enabled", False)),
+            "admin_only": bool(module.get("admin_only", False)),
+            "actions_count": len(module.get("actions", [])),
+        })
+    modules.sort(key=lambda item: item["id"].lower())
+    return {"status": "ok", "modules": modules}
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
     await ws.accept()
