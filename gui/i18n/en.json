@@ -13,7 +13,8 @@
   },
   "nav": {
     "ai_agent": "AI Assistant",
-    "system_info": "System Status"
+    "system_info": "System Status",
+    "admin": "Administration"
   },
   "top": {
     "voice_idle": "Voice commands",
@@ -39,5 +40,17 @@
     "role": "Role",
     "allowed_modules": "Allowed modules",
     "delete": "Delete"
+  },
+  "password_change": {
+    "title": "Password change required",
+    "notice": "You must set a new password before continuing.",
+    "confirm": "Confirm new password",
+    "submit": "Change password and continue",
+    "minimum": "The new password must contain at least 4 characters.",
+    "mismatch": "The password confirmation does not match.",
+    "different": "The new password must be different from the current password.",
+    "enter_password": "Enter a new password.",
+    "complete_fields": "Complete all three password fields.",
+    "saved": "Password changed successfully."
   }
 }
