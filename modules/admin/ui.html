@@ -2,58 +2,104 @@
   <header class="admin-page-header">
     <div>
       <h2>Administracija</h2>
-      <p>Upravljanje korisničkim računima, ulogama i pristupom modulima.</p>
+      <p>Upravljanje korisnicima, sistemskim logovima i registrovanim modulima.</p>
     </div>
   </header>
 
-  <section class="admin-panel">
-    <h3>Dodaj korisnika</h3>
-    <form id="admin-create-user-form">
-      <div class="admin-create-grid">
-        <div class="admin-field">
-          <label for="admin-new-username">Korisničko ime</label>
-          <input id="admin-new-username" name="username" minlength="2" required autocomplete="off">
+  <nav class="admin-tabs" aria-label="Administracija">
+    <button type="button" class="admin-tab active" data-tab="users">Korisnici i dozvole</button>
+    <button type="button" class="admin-tab" data-tab="logs">Sistemski logovi</button>
+    <button type="button" class="admin-tab" data-tab="modules">Moduli</button>
+  </nav>
+
+  <section class="admin-tab-panel" data-panel="users">
+    <section class="admin-panel">
+      <h3>Dodaj korisnika</h3>
+      <form id="admin-create-user-form">
+        <div class="admin-create-grid">
+          <div class="admin-field">
+            <label for="admin-new-username">Korisničko ime</label>
+            <input id="admin-new-username" name="username" minlength="2" required autocomplete="off">
+          </div>
+          <div class="admin-field">
+            <label for="admin-new-password">Početna lozinka</label>
+            <input id="admin-new-password" name="password" type="password" minlength="4" required autocomplete="new-password">
+          </div>
+          <div class="admin-field">
+            <label for="admin-new-role">Uloga</label>
+            <select id="admin-new-role" name="role">
+              <option value="user">user</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
         </div>
         <div class="admin-field">
-          <label for="admin-new-password">Početna lozinka</label>
-          <input id="admin-new-password" name="password" type="password" minlength="4" required autocomplete="new-password">
+          <label>Dozvoljeni moduli</label>
+          <div id="admin-create-modules" class="admin-module-options"></div>
         </div>
-        <div class="admin-field">
-          <label for="admin-new-role">Uloga</label>
-          <select id="admin-new-role" name="role">
-            <option value="user">user</option>
-            <option value="admin">admin</option>
+        <button class="btn primary" type="submit">Kreiraj korisnika</button>
+        <p id="admin-create-message" class="admin-message" role="status"></p>
+      </form>
+    </section>
+
+    <section class="admin-panel">
+      <h3>Korisnički računi</h3>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr>
+            <th>Korisnik</th><th>Uloga</th><th>Dozvoljeni moduli</th>
+            <th>Status lozinke</th><th>Akcije</th>
+          </tr></thead>
+          <tbody id="admin-user-rows">
+            <tr><td colspan="5" class="admin-empty">Učitavanje korisnika...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="admin-users-message" class="admin-message" role="status"></p>
+    </section>
+  </section>
+
+  <section class="admin-tab-panel" data-panel="logs" hidden>
+    <section class="admin-panel">
+      <div class="admin-panel-toolbar">
+        <h3>Sistemski logovi</h3>
+        <div class="admin-toolbar-actions">
+          <button type="button" class="btn" id="admin-refresh-logs">Osvježi</button>
+          <button type="button" class="btn danger" id="admin-clear-logs">Očisti logove</button>
+        </div>
+      </div>
+      <div class="admin-log-filters">
+        <div><label for="admin-log-module-filter">Modul</label><select id="admin-log-module-filter"><option value="">Svi moduli</option></select></div>
+        <div><label for="admin-log-status-filter">Status</label>
+          <select id="admin-log-status-filter">
+            <option value="">Svi statusi</option><option value="success">Uspješno</option><option value="error">Greška</option>
           </select>
         </div>
       </div>
-      <div class="admin-field">
-        <label>Dozvoljeni moduli</label>
-        <div id="admin-create-modules" class="admin-module-options"></div>
+      <div class="admin-table-wrap">
+        <table class="admin-table admin-log-table">
+          <thead><tr><th>Vrijeme</th><th>Modul</th><th>Akcija</th><th>Status</th><th>Izlaz</th></tr></thead>
+          <tbody id="admin-log-rows"><tr><td colspan="5" class="admin-empty">Učitavanje logova...</td></tr></tbody>
+        </table>
       </div>
-      <button class="btn primary" type="submit">Kreiraj korisnika</button>
-      <p id="admin-create-message" class="admin-message" role="status"></p>
-    </form>
+      <p id="admin-logs-message" class="admin-message" role="status"></p>
+    </section>
   </section>
 
-  <section class="admin-panel">
-    <h3>Korisnički računi</h3>
-    <div class="admin-table-wrap">
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Korisnik</th>
-            <th>Uloga</th>
-            <th>Dozvoljeni moduli</th>
-            <th>Status lozinke</th>
-            <th>Akcije</th>
-          </tr>
-        </thead>
-        <tbody id="admin-user-rows">
-          <tr><td colspan="5" class="admin-empty">Učitavanje korisnika...</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p id="admin-users-message" class="admin-message" role="status"></p>
+  <section class="admin-tab-panel" data-panel="modules" hidden>
+    <section class="admin-panel">
+      <div class="admin-panel-toolbar">
+        <h3>Registrovani moduli</h3>
+        <button type="button" class="btn" id="admin-refresh-modules">Osvježi</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>ID</th><th>Naziv</th><th>Verzija</th><th>Omogućen</th><th>Samo admin</th><th>Broj akcija</th></tr></thead>
+          <tbody id="admin-module-rows"><tr><td colspan="6" class="admin-empty">Učitavanje modula...</td></tr></tbody>
+        </table>
+      </div>
+      <p id="admin-modules-message" class="admin-message" role="status"></p>
+    </section>
   </section>
 </div>
 
@@ -63,11 +109,22 @@
   if (!root) return;
 
   let availableModules = [];
+  let cachedLogs = [];
 
-  function makeCell(text) {
-    const cell = document.createElement("td");
-    cell.textContent = text;
-    return cell;
+  function cell(value) {
+    const node = document.createElement("td");
+    node.textContent = value == null ? "" : String(value);
+    return node;
+  }
+
+  function emptyRow(body, colspan, message) {
+    body.innerHTML = "";
+    const row = document.createElement("tr");
+    const td = cell(message);
+    td.colSpan = colspan;
+    td.className = "admin-empty";
+    row.appendChild(td);
+    body.appendChild(row);
   }
 
   function parseModules(value) {
@@ -91,9 +148,29 @@
       label.append(checkbox, document.createTextNode(module.name));
       container.appendChild(label);
     });
+    if (!container.children.length) {
+      container.textContent = "Nema dostupnih modula.";
+    }
   }
 
-  async function loadAdminData() {
+  function setTab(name) {
+    root.querySelectorAll(".admin-tab").forEach(button => {
+      const active = button.dataset.tab === name;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    root.querySelectorAll(".admin-tab-panel").forEach(panel => {
+      panel.hidden = panel.dataset.panel !== name;
+    });
+    if (name === "logs") loadLogs();
+    if (name === "modules") loadSystemModules();
+  }
+
+  root.querySelectorAll(".admin-tab").forEach(button => {
+    button.addEventListener("click", () => setTab(button.dataset.tab));
+  });
+
+  async function loadUsers() {
     const message = document.getElementById("admin-users-message");
     const body = document.getElementById("admin-user-rows");
     try {
@@ -105,13 +182,7 @@
       moduleChoices(document.getElementById("admin-create-modules"), ["ai_agent"]);
       renderUsers(usersData.users || []);
     } catch (error) {
-      body.innerHTML = "";
-      const row = document.createElement("tr");
-      const cell = makeCell(error.message);
-      cell.colSpan = 5;
-      cell.className = "admin-empty";
-      row.appendChild(cell);
-      body.appendChild(row);
+      emptyRow(body, 5, error.message);
       message.textContent = error.message;
     }
   }
@@ -119,19 +190,11 @@
   function renderUsers(users) {
     const body = document.getElementById("admin-user-rows");
     body.innerHTML = "";
-    if (!users.length) {
-      const row = document.createElement("tr");
-      const cell = makeCell("Nema korisničkih računa.");
-      cell.colSpan = 5;
-      cell.className = "admin-empty";
-      row.appendChild(cell);
-      body.appendChild(row);
-      return;
-    }
+    if (!users.length) return emptyRow(body, 5, "Nema korisničkih računa.");
 
     users.forEach(user => {
       const row = document.createElement("tr");
-      row.appendChild(makeCell(user.username));
+      row.appendChild(cell(user.username));
 
       const roleCell = document.createElement("td");
       const role = document.createElement("select");
@@ -172,11 +235,10 @@
         const allowed = [...modulesBox.querySelectorAll("input:checked")].map(input => input.value);
         try {
           await Senna.request("/api/admin/users/" + user.id, {
-            method: "PATCH",
-            body: JSON.stringify({ role: role.value, allowed_modules: allowed })
+            method: "PATCH", body: JSON.stringify({ role: role.value, allowed_modules: allowed })
           });
           document.getElementById("admin-users-message").textContent = "Postavke korisnika su sačuvane.";
-          await loadAdminData();
+          await loadUsers();
         } catch (error) {
           document.getElementById("admin-users-message").textContent = error.message;
         }
@@ -198,18 +260,16 @@
         reset.textContent = "Reset lozinke";
         reset.addEventListener("click", async () => {
           if (resetInput.value.length < 4) {
-            document.getElementById("admin-users-message").textContent =
-              "Nova lozinka mora imati najmanje 4 karaktera.";
+            document.getElementById("admin-users-message").textContent = "Nova lozinka mora imati najmanje 4 karaktera.";
             return;
           }
           try {
             await Senna.request("/api/admin/users/" + user.id, {
-              method: "PATCH",
-              body: JSON.stringify({ password: resetInput.value })
+              method: "PATCH", body: JSON.stringify({ password: resetInput.value })
             });
             document.getElementById("admin-users-message").textContent =
               "Lozinka je resetovana. Korisnik mora postaviti novu pri sljedećoj prijavi.";
-            await loadAdminData();
+            await loadUsers();
           } catch (error) {
             document.getElementById("admin-users-message").textContent = error.message;
           }
@@ -225,7 +285,7 @@
           try {
             await Senna.request("/api/admin/users/" + user.id, { method: "DELETE" });
             document.getElementById("admin-users-message").textContent = "Korisnik je obrisan.";
-            await loadAdminData();
+            await loadUsers();
           } catch (error) {
             document.getElementById("admin-users-message").textContent = error.message;
           }
@@ -239,14 +299,97 @@
     });
   }
 
+  async function loadLogs() {
+    const body = document.getElementById("admin-log-rows");
+    const message = document.getElementById("admin-logs-message");
+    try {
+      const data = await Senna.request("/api/admin/logs?limit=100");
+      cachedLogs = data.logs || [];
+      const filter = document.getElementById("admin-log-module-filter");
+      const selected = filter.value;
+      const moduleNames = [...new Set(cachedLogs.map(log => log.module || "unknown"))].sort();
+      filter.innerHTML = '<option value="">Svi moduli</option>';
+      moduleNames.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        filter.appendChild(option);
+      });
+      filter.value = moduleNames.includes(selected) ? selected : "";
+      renderLogs();
+      message.textContent = cachedLogs.length ? "" : "Nema zapisa u logovima.";
+    } catch (error) {
+      emptyRow(body, 5, error.message);
+      message.textContent = error.message;
+    }
+  }
+
+  function renderLogs() {
+    const body = document.getElementById("admin-log-rows");
+    const moduleFilter = document.getElementById("admin-log-module-filter").value;
+    const statusFilter = document.getElementById("admin-log-status-filter").value;
+    const filtered = cachedLogs.filter(log => {
+      const status = String(log.status || "").toLowerCase();
+      const isError = ["error", "failed", "failure"].includes(status);
+      const isSuccess = ["success", "ok", "completed"].includes(status);
+      const moduleMatches = !moduleFilter || (log.module || "unknown") === moduleFilter;
+      const statusMatches = !statusFilter || (statusFilter === "error" ? isError : isSuccess);
+      return moduleMatches && statusMatches;
+    });
+    body.innerHTML = "";
+    if (!filtered.length) return emptyRow(body, 5, "Nema zapisa za odabrane filtere.");
+
+    filtered.forEach(log => {
+      const row = document.createElement("tr");
+      row.appendChild(cell(log.created_at || log.timestamp || ""));
+      row.appendChild(cell(log.module || ""));
+      row.appendChild(cell(log.action || ""));
+      const statusCell = document.createElement("td");
+      const badge = document.createElement("span");
+      const status = String(log.status || "unknown").toLowerCase();
+      const success = ["success", "ok", "completed"].includes(status);
+      badge.className = "admin-status " + (success ? "active" : "failed");
+      badge.textContent = log.status || "unknown";
+      statusCell.appendChild(badge);
+      row.appendChild(statusCell);
+      const output = cell(log.output || "");
+      output.className = "admin-log-output";
+      row.appendChild(output);
+      body.appendChild(row);
+    });
+  }
+
+  async function loadSystemModules() {
+    const body = document.getElementById("admin-module-rows");
+    const message = document.getElementById("admin-modules-message");
+    try {
+      const data = await Senna.request("/api/admin/system-modules");
+      body.innerHTML = "";
+      const modules = data.modules || [];
+      if (!modules.length) return emptyRow(body, 6, "Nema registrovanih modula.");
+      modules.forEach(module => {
+        const row = document.createElement("tr");
+        row.appendChild(cell(module.id));
+        row.appendChild(cell(module.name));
+        row.appendChild(cell(module.version || "—"));
+        row.appendChild(cell(module.enabled ? "Da" : "Ne"));
+        row.appendChild(cell(module.admin_only ? "Da" : "Ne"));
+        row.appendChild(cell(module.actions_count));
+        body.appendChild(row);
+      });
+      message.textContent = "";
+    } catch (error) {
+      emptyRow(body, 6, error.message);
+      message.textContent = error.message;
+    }
+  }
+
   document.getElementById("admin-create-user-form").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
-    const allowed = [...document.querySelectorAll("#admin-create-modules input:checked")]
-      .map(input => input.value);
+    const allowed = [...document.querySelectorAll("#admin-create-modules input:checked")].map(input => input.value);
     const message = document.getElementById("admin-create-message");
-
     try {
       await Senna.request("/api/admin/users", {
         method: "POST",
@@ -260,13 +403,29 @@
       form.reset();
       moduleChoices(document.getElementById("admin-create-modules"), ["ai_agent"]);
       message.textContent = "Korisnik je kreiran. Pri prvoj prijavi mora promijeniti početnu lozinku.";
-      await loadAdminData();
+      await loadUsers();
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  });
+
+  document.getElementById("admin-log-module-filter").addEventListener("change", renderLogs);
+  document.getElementById("admin-log-status-filter").addEventListener("change", renderLogs);
+  document.getElementById("admin-refresh-logs").addEventListener("click", loadLogs);
+  document.getElementById("admin-refresh-modules").addEventListener("click", loadSystemModules);
+  document.getElementById("admin-clear-logs").addEventListener("click", async () => {
+    if (!confirm("Obrisati sve sistemske logove? Ova radnja se ne može poništiti.")) return;
+    const message = document.getElementById("admin-logs-message");
+    try {
+      await Senna.request("/api/admin/logs", { method: "DELETE" });
+      message.textContent = "Svi logovi su obrisani.";
+      await loadLogs();
     } catch (error) {
       message.textContent = error.message;
     }
   });
 
   moduleChoices(document.getElementById("admin-create-modules"), ["ai_agent"]);
-  loadAdminData();
+  loadUsers();
 })();
 </script>
