@@ -135,7 +135,7 @@ def get_module_ui(module_id:str,user:dict=Depends(require_user)):
     return HTMLResponse(path.read_text(encoding="utf-8")) if path.exists() else HTMLResponse("<p>Ovaj modul nema grafički prikaz.</p>")
 
 @app.post("/api/modules/{module_id}/{action_id}")
-async def execute_action(module_id:str,action_id:str,payload:dict,user:dict=Depends(require_user)):
+async def execute_action(module_id:str,action_id:str,payload:dict = {},user:dict=Depends(require_user)):
     check_module(module_id,user)
     return await run_module_action(MODULES[module_id],action_id,payload)
 

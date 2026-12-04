@@ -1,6 +1,5 @@
 import sqlite3
 from pathlib import Path
-from core.auth import hash_password
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "core.db"
 
@@ -13,6 +12,7 @@ def get_db():
     return conn
 
 def init_db():
+    from core.auth import hash_password
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = get_db()
     conn.executescript("""
