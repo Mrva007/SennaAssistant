@@ -102,10 +102,16 @@
         Senna.request("/api/modules")
       ]);
       availableModules = modulesData.modules || [];
+      moduleChoices(document.getElementById("admin-create-modules"), ["ai_agent"]);
       renderUsers(usersData.users || []);
     } catch (error) {
       body.innerHTML = "";
-      body.appendChild(makeCell(error.message));
+      const row = document.createElement("tr");
+      const cell = makeCell(error.message);
+      cell.colSpan = 5;
+      cell.className = "admin-empty";
+      row.appendChild(cell);
+      body.appendChild(row);
       message.textContent = error.message;
     }
   }
@@ -136,6 +142,7 @@
         role.appendChild(option);
       });
       role.value = user.role;
+      role.disabled = user.id === Senna.user.id;
       roleCell.appendChild(role);
       row.appendChild(roleCell);
 
