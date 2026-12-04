@@ -13,7 +13,8 @@
   },
   "nav": {
     "ai_agent": "Assistant IA",
-    "system_info": "État du système"
+    "system_info": "État du système",
+    "admin": "Administration"
   },
   "top": {
     "voice_idle": "Commandes vocales",
@@ -39,5 +40,17 @@
     "role": "Rôle",
     "allowed_modules": "Modules autorisés",
     "delete": "Supprimer"
+  },
+  "password_change": {
+    "title": "Changement de mot de passe obligatoire",
+    "notice": "Vous devez définir un nouveau mot de passe avant de continuer.",
+    "confirm": "Confirmer le nouveau mot de passe",
+    "submit": "Changer le mot de passe et continuer",
+    "minimum": "Le nouveau mot de passe doit contenir au moins 4 caractères.",
+    "mismatch": "La confirmation du mot de passe ne correspond pas.",
+    "different": "Le nouveau mot de passe doit être différent de l’ancien.",
+    "enter_password": "Saisissez un nouveau mot de passe.",
+    "complete_fields": "Remplissez les trois champs du mot de passe.",
+    "saved": "Le mot de passe a été changé."
   }
 }
