@@ -60,6 +60,7 @@ def module_list(user):
             "icon": mod.get("icon", "box"),
             "gui": mod.get("gui", {}),
             "actions": mod.get("actions", []),
+            "admin_only": bool(mod.get("admin_only", False)),
         })
     return sorted(
         result,
