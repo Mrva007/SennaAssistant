@@ -33,12 +33,17 @@ SennaAssistant/
 │   ├── style.css
 │   └── app.js
 ├── modules/
-│   ├── vault/           # Obsidian Vault, lokalni dokumenti, FTS5 indeks i Markdown editor\n│   │   ├── manifest.json\n│   │   ├── cli.py\n│   │   ├── service.py\n│   │   └── ui.html\n│   ├── admin/           # Administracija korisnika, logova i modula (admin-only)
+│   ├── vault/           # Obsidian Vault, lokalni dokumenti, FTS5 indeks i Markdown editor
+│   │   ├── manifest.json
+│   │   ├── cli.py
+│   │   ├── service.py
+│   │   └── ui.html\n│   ├── admin/           # Administracija korisnika, logova i modula (admin-only)
 │   │   ├── manifest.json
 │   │   └── ui.html
 │   ├── ai_agent/        # Chat interfejs i izbor lokalnih modela
 │   └── system_info/     # Sistemske informacije i status Olame
-├── requirements.txt    # Python zavisnosti\n└── pokreni.bat          # Brzo lokalno pokretanje na Windowsu
+├── requirements.txt    # Python zavisnosti
+└── pokreni.bat          # Brzo lokalno pokretanje na Windowsu
 ```
 
 
