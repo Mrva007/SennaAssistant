@@ -1,0 +1,122 @@
+import json
+import os
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from modules.vault import service
+
+
+def current_user():
+    try:
+        value = json.loads(os.environ.get("SENNA_USER_INFO", "{}"))
+        return {
+            "username": str(value.get("username", "")),
+            "role": str(value.get("role", "user")),
+        }
+    except (ValueError, TypeError):
+        return {"username": "", "role": "user"}
+
+
+def accessible_sources():
+    return service.user_sources(current_user())
+
+
+def output(value):
+    print(json.dumps(value, ensure_ascii=False))
+
+
+def command_reindex():
+    sources = accessible_sources()
+    results = service.reindex_all(sources)
+    output({"status": "ok", "results": results})
+
+
+def command_search(query):
+    results = service.search_sources(query, accessible_sources())
+    output({"status": "ok", "results": results})
+
+
+def command_read(file_path):
+    for source in accessible_sources():
+        try:
+            path = service.safe_path(source, file_path)
+            if not path.is_file():
+                continue
+            if path.suffix.lower() in (".md", ".txt"):
+                content = path.read_text(encoding="utf-8", errors="replace")
+            else:
+                content = service.indexed_content(str(path))
+                if content is None:
+                    content = service.extract_text(path)
+            output({"status": "ok", "path": str(path), "content": content})
+            return
+        except (ValueError, OSError):
+            continue
+    output({"status": "error", "message": "Fajl nije dostupan u dozvoljenim Vault izvorima"})
+    raise SystemExit(1)
+
+
+def command_templates():
+    templates = []
+    for source in accessible_sources():
+        folder = Path(source["path"]).expanduser().resolve() / "_templates"
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob("*.md")):
+            templates.append({
+                "source": source["name"],
+                "name": path.stem,
+                "path": str(path),
+                "content": path.read_text(encoding="utf-8", errors="replace"),
+            })
+    output({"status": "ok", "templates": templates})
+
+
+def command_create(title, content, subfolder=""):
+    sources = accessible_sources()
+    if not sources:
+        output({"status": "error", "message": "Nema dostupnog Vault izvora"})
+        raise SystemExit(1)
+    source = sources[0]
+    try:
+        if source["id"] == service.first_source_id():
+            service.ensure_templates(source)
+        path = service.create_note(title, content, source, subfolder)
+        output({"status": "ok", "path": path})
+    except (ValueError, OSError, FileExistsError) as exc:
+        output({"status": "error", "message": str(exc)})
+        raise SystemExit(1)
+
+
+def main(argv):
+    if not argv:
+        output({"status": "error", "message": "Nedostaje Vault komanda"})
+        return 2
+    action = argv[0]
+    try:
+        if action == "reindex":
+            command_reindex()
+        elif action == "search" and len(argv) >= 2:
+            command_search(argv[1])
+        elif action == "read" and len(argv) >= 2:
+            command_read(argv[1])
+        elif action == "templates":
+            command_templates()
+        elif action == "create" and len(argv) >= 3:
+            subfolder = argv[3] if len(argv) >= 4 else ""
+            command_create(argv[1], argv[2], subfolder)
+        else:
+            output({"status": "error", "message": "Nepoznata ili nepotpuna Vault komanda"})
+            return 2
+    except Exception as exc:
+        output({"status": "error", "message": str(exc)})
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
