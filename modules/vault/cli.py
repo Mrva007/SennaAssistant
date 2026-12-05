@@ -1,6 +1,8 @@
 import json
 import os
 import sys
+
+import numpy as np
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -60,18 +62,72 @@ def command_read(file_path):
     raise SystemExit(1)
 
 
+def decode_audio_to_numpy(file_path: str) -> np.ndarray:
+    """Decode the first audio stream to mono 16 kHz float32 (compatible with PyAV 19+)."""
+    try:
+        import av
+    except ImportError as exc:
+        raise RuntimeError("PyAV (paket av) nije instaliran; instalirajte zavisnosti pa pokušajte ponovo.") from exc
+    chunks = []
+    try:
+        with av.open(str(file_path)) as container:
+            stream = next((item for item in container.streams if item.type == "audio"), None)
+            if stream is None:
+                raise ValueError("Fajl ne sadrži audio stream.")
+            resampler = av.AudioResampler(format="fltp", layout="mono", rate=16000)
+            for frame in container.decode(stream):
+                frames = resampler.resample(frame)
+                if frames is None:
+                    continue
+                if not isinstance(frames, (list, tuple)):
+                    frames = [frames]
+                chunks.extend(np.asarray(item.to_ndarray(), dtype=np.float32).reshape(-1) for item in frames)
+            try:
+                frames = resampler.resample(None)
+                if frames is not None:
+                    if not isinstance(frames, (list, tuple)):
+                        frames = [frames]
+                    chunks.extend(np.asarray(item.to_ndarray(), dtype=np.float32).reshape(-1) for item in frames)
+            except (TypeError, AttributeError):
+                pass
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(f"Audio dekodiranje nije uspjelo: {exc}") from exc
+    if not chunks:
+        raise ValueError("U fajlu nije pronađen dekodabilan audio sadržaj.")
+    audio = np.concatenate(chunks).astype(np.float32, copy=False)
+    if audio.ndim != 1 or audio.size == 0:
+        raise ValueError("Audio stream nije moguće pretvoriti u mono signal.")
+    return audio
+
+
 def command_transcribe(file_path):
     for source in accessible_sources():
         try:
             path = service.safe_path(source, file_path)
-            if not path.is_file() or path.suffix.lower() not in service.MEDIA_EXTENSIONS:
-                continue
-            result = service.transcribe_file(source["id"], path)
-            ok = not result.get("error")
-            output({"status": "ok" if ok else "error", "path": str(path), "message": result.get("error") or "Transkripcija završena", "content": result.get("content", "")})
-            return ok
         except (ValueError, OSError):
             continue
+        if not path.is_file() or path.suffix.lower() not in service.MEDIA_EXTENSIONS:
+            continue
+        try:
+            audio_array = decode_audio_to_numpy(str(path))
+            model = service._get_whisper_model()
+            segments, _info = model.transcribe(audio_array, beam_size=5, vad_filter=True)
+            transcript = []
+            for segment in segments:
+                text = str(getattr(segment, "text", "") or "").strip()
+                if not text:
+                    continue
+                seconds = max(0, int(float(getattr(segment, "start", 0) or 0)))
+                transcript.append(f"[{seconds // 60:02d}:{seconds % 60:02d}] {text}")
+            content = "\n".join(transcript) if transcript else "[Transkripcija završena: govor nije detektovan.]"
+            service.store_transcript(source["id"], path, content)
+            output({"status": "ok", "path": str(path), "message": "Transkripcija završena", "content": content})
+            return True
+        except Exception as exc:
+            output({"status": "error", "path": str(path), "message": str(exc) if isinstance(exc, (ValueError, RuntimeError)) else f"Transkripcija nije uspjela: {exc}"})
+            return False
     output({"status": "error", "message": "Audio/video fajl nije dostupan u dozvoljenim Vault izvorima"})
     return False
 

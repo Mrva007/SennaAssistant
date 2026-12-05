@@ -2,6 +2,7 @@ import asyncio
 import json
 import mimetypes
 import re
+import shutil
 import sqlite3
 from pathlib import Path
 from email import policy
@@ -158,6 +159,18 @@ def _vault_relative_folder(value):
     if any(part.startswith(".") or any(ord(char) < 32 for char in part) or any(char in '<>:"|?*' for char in part) for part in parts):
         raise HTTPException(400, "Naziv foldera sadrži nedozvoljene znakove")
     return "/".join(parts)
+
+
+def _vault_folder_target(source, relative):
+    root = Path(source["path"]).expanduser().resolve()
+    current = root
+    for part in relative.split("/"):
+        current = current / part
+        if current.is_symlink():
+            raise HTTPException(400, "Putanja foldera ne smije prolaziti kroz simbolički link")
+    target = vault_service.safe_path(source, relative)
+    target.relative_to(root)
+    return root, target
 
 
 def _vault_user_list(values):
@@ -665,6 +678,72 @@ def vault_create_folder(payload: dict, user: dict = Depends(require_active_user)
         target = vault_service.safe_path(source, folder_path)
         target.mkdir(parents=True, exist_ok=True)
         return {"status": "ok", "folders": vault_service.list_folders(source)}
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/vault/folders/rename")
+def vault_rename_folder(payload: dict, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    try:
+        source_id = int(payload.get("source_id"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "source_id nije ispravan")
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    folder_path = _vault_relative_folder(payload.get("folder_path", ""))
+    new_name = _vault_relative_folder(payload.get("new_name", ""))
+    if not folder_path or not new_name or "/" in new_name:
+        raise HTTPException(400, "Korijen nije moguće preimenovati; novi naziv mora biti jedna komponenta")
+    if folder_path == "_templates" or folder_path.startswith("_templates/") or new_name == "_templates":
+        raise HTTPException(403, "Sistemski folder se ne može preimenovati")
+    try:
+        root, target = _vault_folder_target(source, folder_path)
+        if not target.is_dir():
+            raise HTTPException(404, "Folder nije pronađen")
+        renamed = target.with_name(new_name)
+        if renamed.exists():
+            raise HTTPException(409, "Folder sa tim nazivom već postoji")
+        target.rename(renamed)
+        reindex_result = vault_service.reindex_source(source_id)
+        return {"status": "ok", "folder_path": renamed.relative_to(root).as_posix(), "reindex": reindex_result}
+    except HTTPException:
+        raise
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.delete("/api/vault/folders")
+def vault_delete_folder(source_id: int, folder_path: str, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    relative = _vault_relative_folder(folder_path)
+    if not relative:
+        raise HTTPException(400, "Korijen Vault izvora nije moguće obrisati")
+    if relative == "_templates" or relative.startswith("_templates/"):
+        raise HTTPException(403, "Sistemski folder _templates nije moguće obrisati")
+    try:
+        _root, target = _vault_folder_target(source, relative)
+        if not target.is_dir():
+            raise HTTPException(404, "Folder nije pronađen")
+        conn = get_db()
+        rows = conn.execute("SELECT path FROM vault_files WHERE source_id=?", (source_id,)).fetchall()
+        for row in rows:
+            try:
+                Path(row["path"]).resolve().relative_to(target.resolve())
+            except (ValueError, OSError):
+                continue
+            conn.execute("DELETE FROM vault_files WHERE path=? AND source_id=?", (row["path"], source_id))
+            conn.execute("DELETE FROM vault_fts WHERE path=? AND source_id=?", (row["path"], source_id))
+        conn.commit()
+        conn.close()
+        shutil.rmtree(target)
+        return {"status": "ok", "folders": vault_service.list_folders(source)}
+    except HTTPException:
+        raise
     except (ValueError, OSError) as exc:
         raise HTTPException(400, str(exc))
 

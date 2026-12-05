@@ -126,9 +126,47 @@ def _get_whisper_model():
     return _WHISPER_MODEL
 
 
+def _decode_audio_to_numpy(path):
+    try:
+        import av
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError("PyAV i NumPy moraju biti instalirani za audio dekodiranje.") from exc
+    chunks = []
+    try:
+        with av.open(str(path)) as container:
+            stream = next((item for item in container.streams if item.type == "audio"), None)
+            if stream is None:
+                raise ValueError("Fajl ne sadrži audio stream.")
+            resampler = av.AudioResampler(format="fltp", layout="mono", rate=16000)
+            for frame in container.decode(stream):
+                frames = resampler.resample(frame)
+                if frames is None:
+                    continue
+                if not isinstance(frames, (list, tuple)):
+                    frames = [frames]
+                chunks.extend(np.asarray(item.to_ndarray(), dtype=np.float32).reshape(-1) for item in frames)
+            try:
+                frames = resampler.resample(None)
+                if frames is not None:
+                    if not isinstance(frames, (list, tuple)):
+                        frames = [frames]
+                    chunks.extend(np.asarray(item.to_ndarray(), dtype=np.float32).reshape(-1) for item in frames)
+            except (TypeError, AttributeError):
+                pass
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(f"Audio dekodiranje nije uspjelo: {exc}") from exc
+    if not chunks:
+        raise ValueError("U fajlu nije pronađen dekodabilan audio sadržaj.")
+    return np.concatenate(chunks).astype(np.float32, copy=False)
+
+
 def transcribe_media(path):
+    audio_array = _decode_audio_to_numpy(path)
     model = _get_whisper_model()
-    segments, _info = model.transcribe(str(path), beam_size=5, vad_filter=True)
+    segments, _info = model.transcribe(audio_array, beam_size=5, vad_filter=True)
     transcript = []
     for segment in segments:
         text = str(getattr(segment, "text", "") or "").strip()
@@ -137,6 +175,28 @@ def transcribe_media(path):
         seconds = max(0, int(float(getattr(segment, "start", 0) or 0)))
         transcript.append(f"[{seconds // 60:02d}:{seconds % 60:02d}] {text}")
     return "\n".join(transcript) if transcript else "[Transkripcija završena: govor nije detektovan.]"
+
+
+def store_transcript(source_id, path, content):
+    path = Path(path).resolve()
+    if not path.is_file() or path.suffix.lower() not in MEDIA_EXTENSIONS:
+        raise ValueError("Neispravan media fajl")
+    conn = connect()
+    try:
+        full_path = str(path)
+        conn.execute("DELETE FROM vault_fts WHERE path=?", (full_path,))
+        conn.execute("INSERT INTO vault_fts(path,source_id,title,content) VALUES(?,?,?,?)",
+                     (full_path, source_id, path.stem, content))
+        conn.execute(
+            """INSERT INTO vault_files(path,source_id,mtime,ext) VALUES(?,?,?,?)
+               ON CONFLICT(path) DO UPDATE SET source_id=excluded.source_id,
+               mtime=excluded.mtime,ext=excluded.ext""",
+            (full_path, source_id, path.stat().st_mtime, path.suffix.lower()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"indexed": True, "error": None, "content": content}
 
 
 def index_path(source_id, path):

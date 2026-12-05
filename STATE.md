@@ -91,7 +91,9 @@ Zaštićene rute koriste aktivnu sesiju (`require_active_user`), a administrativ
 | GET | `/api/vault/templates` | Lista Markdown šablona iz `_templates/` |
 | DELETE | `/api/vault/file` | Trajno brisanje fajla i njegovih DB/FTS zapisa |
 | POST | `/api/vault/rename` | Preimenovanje fajla i ažuriranje DB/FTS putanje i naslova |
-| POST | `/api/vault/folders` | Kreiranje podfoldera unutar Vault izvora; aktivni korisnik + ACL + validacija relativne putanje |
+| POST | `/api/vault/folders` | Kreiranje podfoldera u korijenu ili unutar postojećeg foldera; aktivni korisnik + ACL + validacija relativne putanje |
+| POST | `/api/vault/folders/rename` | Preimenovanje podfoldera, provjera ACL/putanje i reindeksiranje SQLite putanja |
+| DELETE | `/api/vault/folders` | Brisanje podfoldera i sadržaja, uz uklanjanje odgovarajućih redova iz `vault_files` i `vault_fts`; korijen i `_templates` su zaštićeni |
 | POST | `/api/vault/upload` | Upload dokumenata i audio/video fajlova (maks. 50 MB), opcionalni `subfolder`; indeksiranje/transkripcija u worker threadu |
 | GET | `/api/vault/media` | Sigurno posluživanje audio/video fajla za HTML5 plejer; aktivni korisnik + ACL izvora |
 | POST | `/api/vault/transcribe` | Ručno pokretanje/ponavljanje transkripcije audio/video fajla; aktivni korisnik + ACL izvora |
@@ -113,7 +115,9 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 ## Vault — navigacija i prikaz dokumenata
 
 - Lijevi panel prikazuje fajlove kao hijerarhijsko stablo: folderi imaju strelicu, inline SVG ikonicu i broj fajlova/podfajlova. API vraća i sve vidljive podfoldere, uključujući prazne; skriveni/system folderi (npr. `.obsidian` i `.git`) se izostavljaju.
-- Dugme **Novi folder** otvara modal za kreiranje podfoldera (uključujući ugniježđene putanje poput `Biljeske/2026`).
+- Dugme **Novi folder** otvara modal sa izborom roditeljskog foldera i nazivom novog podfoldera; moguće je kreirati folder na bilo kojem nivou.
+- Desni klik na folder nudi: novi podfolder, nova bilješka, upload u folder, preimenovanje i brisanje sa sadržajem. Desni klik na fajl nudi otvaranje, preimenovanje, brisanje i ponovnu transkripciju za audio/video.
+- Preimenovanje foldera ažurira putanje u SQLite indeksu reindeksiranjem; brisanje uklanja fajlove sa diska i njihove FTS/metadata zapise. Korijen izvora i sistemski `_templates` nisu dostupni za brisanje.
 - Upload se pokreće kroz modal: izbor korijena ili postojećeg/novog podfoldera, odabir fajla i status uploada/Whisper transkripcije.
 - Folderi se pojedinačno sklapaju/otvaraju; dugmad **Raširi sve** i **Skupi sve** kontrolišu cijelo stablo.
 - Otvoreni folderi se pamte u JavaScript `Set` objektu tokom sesije i ostaju otvoreni/zatvoreni nakon osvježavanja liste poslije snimanja ili preimenovanja.
@@ -129,6 +133,7 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - Audio/video fajlovi se indeksiraju transkripcijom govora; tekst se čuva u `vault_fts.content`, dok `vault_files` čuva putanju, izvor, mtime i ekstenziju.
 - Indeksiranje koristi mtime keširanje. Ručna CLI/API akcija `transcribe` namjerno zaobilazi keš i ponavlja transkripciju.
 - `faster-whisper` se učitava lazy. Model je `SENNA_WHISPER_MODEL` ili podrazumijevani `small`; automatski detektuje jezik, koristi `beam_size=5` i `vad_filter=True`.
+- PyAV 19+ kompatibilno dekodiranje koristi `av.open(file_path)` bez argumenta `metadata_errors`, prvi audio stream i `AudioResampler(format="fltp", layout="mono", rate=16000)`. Dobijeni mono `numpy.float32` niz direktno se šalje modelu; nepostojeći audio stream i greške dekodiranja vraćaju čitljivu poruku.
 - CUDA se provjerava preko `ctranslate2.get_cuda_device_count()`: CUDA koristi `device="cuda"` / `compute_type="float16"`; CPU fallback koristi `device="cpu"` / `compute_type="int8"`.
 - Segmenti transkripta se čuvaju sa vremenskim oznakama `[MM:SS]`. Nedostajuća biblioteka ili greška na pojedinačnom fajlu upisuje jasnu poruku u FTS sadržaj i server log; ostali fajlovi nastavljaju indeksiranje.
 - Vault GUI prikazuje oznake AUD/VID u stablu, HTML5 audio/video kontrole, transkript dohvaćen preko `GET /api/vault/file` i kontrolu za ponovnu transkripciju kada je transkript prazan/nedostupan. Media fajl se servira kroz ACL-zaštićenu `/api/vault/media` rutu.
