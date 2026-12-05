@@ -83,6 +83,10 @@
     "template": "Šablon",
     "empty_template": "Prazna bilješka",
     "subfolder": "Podfolder",
-    "confirm_delete": "Jeste li sigurni da želite trajno obrisati fajl"
+    "confirm_delete": "Jeste li sigurni da želite trajno obrisati fajl",
+    "edit": "Uredi",
+    "preview": "Pregled",
+    "expand_all": "Raširi sve",
+    "collapse_all": "Skupi sve"
   }
 }

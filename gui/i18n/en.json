@@ -83,6 +83,10 @@
     "template": "Template",
     "empty_template": "Blank note",
     "subfolder": "Subfolder",
-    "confirm_delete": "Are you sure you want to permanently delete the file"
+    "confirm_delete": "Are you sure you want to permanently delete the file",
+    "edit": "Edit",
+    "preview": "Preview",
+    "expand_all": "Expand all",
+    "collapse_all": "Collapse all"
   }
 }

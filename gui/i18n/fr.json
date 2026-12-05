@@ -83,6 +83,10 @@
     "template": "Modèle",
     "empty_template": "Note vide",
     "subfolder": "Sous-dossier",
-    "confirm_delete": "Voulez-vous vraiment supprimer définitivement le fichier"
+    "confirm_delete": "Voulez-vous vraiment supprimer définitivement le fichier",
+    "edit": "Modifier",
+    "preview": "Aperçu",
+    "expand_all": "Tout développer",
+    "collapse_all": "Tout réduire"
   }
 }

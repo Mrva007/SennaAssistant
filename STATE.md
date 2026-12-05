@@ -107,6 +107,17 @@ Loader učitava omogućene module iz `modules/*/manifest.json`. Korisnik vidi sa
 
 Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo agenta. Administracija je admin-only i nema izložene CLI akcije.
 
+## Vault — navigacija i prikaz dokumenata
+
+- Lijevi panel prikazuje fajlove kao hijerarhijsko stablo: folderi imaju strelicu, inline SVG ikonicu i broj fajlova/podfajlova.
+- Folderi se pojedinačno sklapaju/otvaraju; dugmad **Raširi sve** i **Skupi sve** kontrolišu cijelo stablo.
+- Otvoreni folderi se pamte u JavaScript `Set` objektu tokom sesije i ostaju otvoreni/zatvoreni nakon osvježavanja liste poslije snimanja ili preimenovanja.
+- Dok je pretraga aktivna, lijevi panel prikazuje direktne rezultate sa putanjom dokumenta, umjesto hijerarhijskog stabla.
+- Dokumenti se otvaraju u **Pregled (read-only)** režimu. Markdown (`.md`) prikazuje formatirani Markdown, a TXT/PDF/DOCX/XLSX tekstualni sadržaj.
+- Za uređive `.md` i `.txt` dokumente dugme **Uredi** prebacuje u režim izmjena. Textarea i dugme **Sačuvaj** se prikazuju; Markdown alatna traka dostupna je samo za `.md`.
+- **Pregled / otkaži izmjene** odbacuje nespremljene izmjene i vraća read-only prikaz. `Ctrl+S` / `Cmd+S` snima samo u režimu uređivanja; nakon snimanja dokument se ponovo otvara u pregledu.
+- Stablo, kontrole i ikone koriste Vanilla JavaScript, inline SVG i zajedničke Dark/Light CSS varijable bez vanjskih frontend biblioteka.
+
 ## Tehnička pravila projekta
 
 - **Vault editor:** akcije Sačuvaj, Preimenuj i Obriši koriste kompaktna inline SVG icon-only dugmad (36×36 px), sa prevedenim `title` tooltipom i `aria-label`; boje se oslanjaju na zajedničke Dark/Light CSS varijable.

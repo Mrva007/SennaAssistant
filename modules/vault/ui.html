@@ -15,13 +15,14 @@
 
   <div class="vault-layout">
     <aside class="vault-sidebar">
-      <div class="vault-sidebar-head"><strong id="vault-list-title">Fajlovi</strong><span id="vault-file-count">0</span></div>
+      <div class="vault-sidebar-head"><strong id="vault-list-title">Fajlovi</strong><div class="vault-tree-tools"><span id="vault-file-count">0</span><button class="vault-tree-tool" id="vault-expand-all" type="button" data-i18n-title="vault.expand_all" title="Raširi sve" aria-label="Raširi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8M12 8v8"/></svg></button><button class="vault-tree-tool" id="vault-collapse-all" type="button" data-i18n-title="vault.collapse_all" title="Skupi sve" aria-label="Skupi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8"/></svg></button></div></div>
       <div id="vault-file-list" class="vault-file-list"><p class="vault-muted">Učitavanje...</p></div>
     </aside>
     <main class="vault-document">
       <div class="vault-document-head">
         <div><strong id="vault-document-name">Odaberi dokument</strong><small id="vault-document-meta">Pregledač i Markdown editor</small></div>
         <div class="vault-document-actions">
+          <button class="vault-icon-btn" id="vault-edit" type="button" data-i18n-title="vault.edit" title="Uredi" aria-label="Uredi" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 4 4 4M4 20l4.5-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20Z"/><path d="M13.5 6.5 17.5 10.5"/></svg></button><button class="vault-icon-btn" id="vault-cancel-edit" type="button" data-i18n-title="vault.preview" title="Pregled / otkaži izmjene" aria-label="Pregled / otkaži izmjene" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
           <button class="vault-icon-btn vault-icon-save" id="vault-save" type="button" title="Sačuvaj" aria-label="Sačuvaj" hidden>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg>
           </button>
@@ -46,7 +47,7 @@
           <button type="button" data-md-action="code" title="Blok / inline kod"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg></button>
           <button type="button" data-md-action="quote" title="Citat"><svg viewBox="0 0 24 24"><path d="M4 11h6v7H3v-6c0-4 2-6 6-7M15 11h6v7h-7v-6c0-4 2-6 6-7"/></svg></button>
           <button type="button" data-md-action="hr" title="Horizontalna linija"><svg viewBox="0 0 24 24"><path d="M3 12h18"/></svg></button>
-        </div><button type="button" id="vault-md-preview-toggle" class="vault-md-preview-toggle" title="Prebaci Pisanje / Pregled">Pregled</button>
+        </div><button type="button" id="vault-md-preview-toggle" class="vault-md-preview-toggle" title="Prebaci Pisanje / Pregled" hidden>Pregled</button>
       </div>
       <textarea id="vault-editor" class="vault-editor" spellcheck="false" placeholder="Odaberi Markdown ili tekstualnu bilješku..." hidden></textarea>
       <div id="vault-preview" class="vault-preview">Odaberi fajl iz lijevog panela ili pokreni pretragu.</div>
@@ -102,6 +103,12 @@
 .vault-sidebar,.vault-document{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .vault-sidebar{display:flex;flex-direction:column}.vault-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--border)}.vault-sidebar-head span{font-size:.75rem;color:var(--muted)}
 .vault-file-list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:3px}.vault-file-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-file-item:hover,.vault-file-item.active{background:var(--raised)}.vault-file-item.active{box-shadow:inset 3px 0 var(--accent)}.vault-file-icon{flex:0 0 34px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--raised);font-size:.68rem;color:var(--accent);font-weight:700}.vault-file-label{min-width:0;display:flex;flex-direction:column;gap:3px}.vault-file-label strong{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vault-file-label small{font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vault-tree-tools{display:flex;align-items:center;gap:5px}.vault-tree-tools>span{font-size:.75rem;color:var(--muted);margin-right:3px}
+.vault-tree-tool{display:inline-grid;place-items:center;width:28px;height:28px;padding:4px;border:1px solid var(--border);border-radius:7px;background:var(--raised);color:var(--text);cursor:pointer}.vault-tree-tool:hover{background:var(--panel);border-color:var(--accent)}.vault-tree-tool svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.vault-tree-folder{min-width:0}.vault-tree-folder-head{display:flex;align-items:center;gap:7px;width:100%;min-height:34px;padding:5px 7px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left;cursor:pointer}.vault-tree-folder-head:hover{background:var(--raised)}
+.vault-tree-arrow{display:grid;place-items:center;width:13px;height:16px;flex:0 0 13px;color:var(--muted);transition:transform .14s ease}.vault-tree-arrow svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.vault-tree-arrow.is-open{transform:rotate(90deg)}
+.vault-tree-folder-icon{display:grid;place-items:center;width:18px;height:18px;color:var(--accent)}.vault-tree-folder-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.vault-tree-folder-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.81rem}.vault-tree-count{min-width:19px;padding:1px 5px;border-radius:10px;background:var(--raised);color:var(--muted);font-size:.68rem;text-align:center}.vault-tree-children{margin-left:11px;padding-left:9px;border-left:1px solid var(--border)}.vault-tree-file{padding:7px 6px;margin:1px 0}.vault-tree-file .vault-file-icon{flex-basis:28px;height:26px}
 .vault-document{display:flex;flex-direction:column}.vault-document-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border)}.vault-document-head strong{font-size:.9rem}.vault-editor,.vault-preview{flex:1;min-height:420px;width:100%;margin:0;padding:20px;border:0;border-radius:0;resize:vertical;background:var(--input);color:var(--text);font: .9rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow:auto}.vault-editor:focus{outline:2px solid var(--accent);outline-offset:-2px}.vault-preview{border:0}.vault-muted{padding:10px;color:var(--muted);font-size:.84rem}.vault-message{min-height:18px;margin:0;color:var(--muted);font-size:.8rem}
 .vault-modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#0009}.vault-modal-card{width:min(100%,760px);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}.vault-modal-head{display:flex;align-items:center;justify-content:space-between}.vault-modal-head h3{margin:0}.vault-source-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:15px 0;border-bottom:1px solid var(--border)}.vault-source-form h4,.vault-source-form button{grid-column:1/-1}.vault-source-form h4,.vault-existing-sources h4{margin:0 0 5px}.vault-source-form label{margin:0}.vault-source-form input,.vault-source-form select{margin-bottom:5px}.vault-existing-sources{padding-top:15px}.vault-source-admin-row{display:grid;grid-template-columns:minmax(120px,1fr) 150px minmax(140px,1fr) auto auto;gap:7px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}.vault-source-admin-row small{color:var(--muted);overflow-wrap:anywhere}.vault-source-admin-row button{padding:7px 9px}
 
@@ -163,9 +170,9 @@
   const accessRestricted = $("vault-source-access").querySelector('option[value="restricted"]');
   if (accessAll) accessAll.textContent = Senna.t("vault.access_all");
   if (accessRestricted) accessRestricted.textContent = Senna.t("vault.access_restricted");
-  const state = {sources:[], files:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null};
+  const state = {sources:[], files:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
   // Editor icon controls use translated native tooltips and accessible names.
-  [["vault-save","vault.save"],["vault-rename","vault.rename"],["vault-delete","vault.delete"]].forEach(([id,key])=>{
+  [["vault-save","vault.save"],["vault-rename","vault.rename"],["vault-delete","vault.delete"],["vault-edit","vault.edit"],["vault-cancel-edit","vault.preview"],["vault-expand-all","vault.expand_all"],["vault-collapse-all","vault.collapse_all"]].forEach(([id,key])=>{
     const label=Senna.t(key);
     if(label&&label!==key){$(id).title=label;$(id).setAttribute("aria-label",label);}
   });
@@ -265,14 +272,21 @@
     if(inCode)out.push("<pre><code>"+escapeHtml(code.join("\n"))+"</code></pre>");
     flushP();closeList();return out.join("\n");
   }
-  function togglePreview(){
-    if(!state.activeFile||![".md",".txt"].includes(String(state.activeFile.ext||"").toLowerCase()))return;
-    previewMode=!previewMode;
-    if(previewMode){preview.innerHTML=renderMarkdown(editor.value);editor.hidden=true;preview.hidden=false;$("vault-md-preview-toggle").textContent="Pisanje";$("vault-md-preview-toggle").title="Vrati se na Pisanje";}
-    else{preview.hidden=true;editor.hidden=false;$("vault-md-preview-toggle").textContent="Pregled";$("vault-md-preview-toggle").title="Otvori Pregled";editor.focus();}
+  function setPreviewMode(){
+    state.editMode=false;previewMode=false;toolbar.hidden=true;editor.hidden=true;preview.hidden=false;
+    $("vault-save").hidden=true;$("vault-edit").hidden=!(state.activeFile&&state.activeFile.editable&&[".md",".txt"].includes(String(state.activeFile.ext||"").toLowerCase()));
+    $("vault-cancel-edit").hidden=true;
+    if(String(state.activeFile?.ext||"").toLowerCase()===".md"){preview.classList.remove("vault-preview-plain");preview.innerHTML=renderMarkdown(state.activeFile.content||"");}
+    else{preview.classList.add("vault-preview-plain");preview.textContent=state.activeFile?.content||"Nije pronađen tekstualni sadržaj.";}
   }
+  function beginEdit(){
+    if(!state.activeFile||!state.activeFile.editable)return;
+    state.editMode=true;editor.value=state.activeFile.content||"";editor.hidden=false;preview.hidden=true;
+    toolbar.hidden=String(state.activeFile.ext||"").toLowerCase()!==".md";
+    $("vault-save").hidden=false;$("vault-edit").hidden=true;$("vault-cancel-edit").hidden=false;editor.focus();
+  }
+  function cancelEdit(){if(state.activeFile)setPreviewMode();}
   toolbar.addEventListener("click",event=>{const button=event.target.closest("[data-md-action]");if(button)applyMarkdown(button.dataset.mdAction);});
-  $("vault-md-preview-toggle").addEventListener("click",togglePreview);
   editor.addEventListener("keydown",event=>{
     const key=event.key.toLowerCase(),modifier=event.ctrlKey||event.metaKey;
     if(modifier&&key==="s"){event.preventDefault();saveFile();return;}
@@ -302,26 +316,45 @@
     }
   }
 
-  function renderFiles(items, searchMode){
-    const list = $("vault-file-list"); list.innerHTML = "";
-    $("vault-list-title").textContent = searchMode ? "Rezultati pretrage" : "Fajlovi";
-    $("vault-file-count").textContent = items.length;
-    if(!items.length){ list.innerHTML = '<p class="vault-muted">Nema pronađenih fajlova.</p>'; return; }
-    items.forEach(item => {
-      const button = document.createElement("button");
-      button.type = "button"; button.className = "vault-file-item";
-      if(state.activeFile && state.activeFile.path === item.path) button.classList.add("active");
-      const icon = document.createElement("span"); icon.className = "vault-file-icon";
-      icon.textContent = fileIcon(item.ext || "");
-      const label = document.createElement("span"); label.className = "vault-file-label";
-      const title = document.createElement("strong"); title.textContent = item.name || item.title || item.path.split(/[\\/]/).pop();
-      const sub = document.createElement("small");
-      sub.textContent = item.source_name || item.relative_path || item.excerpt || item.path;
-      label.append(title,sub); button.append(icon,label);
-      button.addEventListener("click",()=>openFile(item.path));
-      button.addEventListener("contextmenu",event=>{event.preventDefault();showContextMenu(event,item);});
-      list.appendChild(button);
+  function fileNode(item){
+    const button=document.createElement("button");button.type="button";button.className="vault-file-item vault-tree-file";
+    if(state.activeFile&&state.activeFile.path===item.path)button.classList.add("active");
+    const icon=document.createElement("span");icon.className="vault-file-icon";icon.textContent=fileIcon(item.ext||"");
+    const label=document.createElement("span");label.className="vault-file-label";
+    const title=document.createElement("strong");title.textContent=item.name||item.title||item.path.split(/[\\/]/).pop();
+    const sub=document.createElement("small");sub.textContent=item.relative_path||item.path;label.append(title,sub);button.append(icon,label);
+    button.addEventListener("click",()=>openFile(item.path));
+    button.addEventListener("contextmenu",event=>{event.preventDefault();showContextMenu(event,item);});return button;
+  }
+  function renderFiles(items,searchMode){
+    const list=$("vault-file-list");list.innerHTML="";$("vault-list-title").textContent=searchMode?"Rezultati pretrage":"Fajlovi";$("vault-file-count").textContent=items.length;
+    if(!items.length){list.innerHTML='<p class="vault-muted">Nema pronađenih fajlova.</p>';return;}
+    if(searchMode){items.forEach(item=>list.appendChild(fileNode(item)));return;}
+    const tree={folders:new Map(),files:[]},foundFolders=new Set();
+    const source=state.sources.find(item=>String(item.id)===String($("vault-source-select").value));
+    items.forEach(item=>{
+      let rel=String(item.relative_path||"").replaceAll("\\","/");
+      if(!rel){rel=String(item.path||"").replaceAll("\\","/");const base=String(source?.path||"").replaceAll("\\","/").replace(/\/$/,"");if(base&&rel.startsWith(base+"/"))rel=rel.slice(base.length+1);}
+      const parts=rel.split("/").filter(Boolean);if(!parts.length)return;let node=tree;const parentParts=[];
+      parts.slice(0,-1).forEach(part=>{parentParts.push(part);if(!node.folders.has(part))node.folders.set(part,{folders:new Map(),files:[]});node=node.folders.get(part);foundFolders.add(parentParts.join("/"));});
+      node.files.push(item);
     });
+    foundFolders.forEach(path=>{if(!state.knownFolders.has(path)){state.openFolders.add(path);state.knownFolders.add(path);}});
+    const total=node=>node.files.length+[...node.folders.values()].reduce((n,child)=>n+total(child),0);
+    const renderNode=(node,parent,prefix="")=>{
+      [...node.folders.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{sensitivity:"base"})).forEach(([name,child])=>{
+        const path=prefix?prefix+"/"+name:name,open=state.openFolders.has(path),wrap=document.createElement("div");wrap.className="vault-tree-folder";
+        const head=document.createElement("button");head.type="button";head.className="vault-tree-folder-head";head.setAttribute("aria-expanded",String(open));
+        const arrow=document.createElement("span");arrow.className="vault-tree-arrow"+(open?" is-open":"");arrow.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 3 5 5-5 5"/></svg>';
+        const icon=document.createElement("span");icon.className="vault-tree-folder-icon";icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>';
+        const label=document.createElement("span");label.className="vault-tree-folder-name";label.textContent=name;
+        const count=document.createElement("span");count.className="vault-tree-count";count.textContent=total(child);head.append(arrow,icon,label,count);
+        head.addEventListener("click",()=>{state.openFolders.has(path)?state.openFolders.delete(path):state.openFolders.add(path);renderFiles(state.files,false);});
+        wrap.appendChild(head);if(open){const children=document.createElement("div");children.className="vault-tree-children";renderNode(child,children,path);wrap.appendChild(children);}parent.appendChild(wrap);
+      });
+      node.files.sort((a,b)=>(a.name||"").localeCompare(b.name||"",undefined,{sensitivity:"base"})).forEach(item=>parent.appendChild(fileNode(item)));
+    };
+    renderNode(tree,list);
   }
 
   async function loadFiles(){
@@ -335,19 +368,10 @@
 
   async function openFile(path){
     try{
-      const data = await api("/api/vault/file?path="+encodeURIComponent(path));
-      state.activeFile = data;
-      $("vault-rename").hidden=false; $("vault-delete").hidden=false;
-      $("vault-document-name").textContent = data.name;
-      $("vault-document-meta").textContent = data.ext.toUpperCase()+" · "+path;
-      const canEdit=!!data.editable,markdownEditable=canEdit&&[".md",".txt"].includes(String(data.ext||"").toLowerCase());
-      previewMode=false;toolbar.hidden=!markdownEditable;
-      $("vault-md-preview-toggle").textContent="Pregled";$("vault-md-preview-toggle").title="Otvori Pregled";
-      if(canEdit){preview.classList.remove("vault-preview-plain");editor.hidden=false;preview.hidden=true;$("vault-save").hidden=false;editor.value=data.content||"";}
-      else{toolbar.hidden=true;preview.classList.add("vault-preview-plain");editor.hidden=true;preview.hidden=false;$("vault-save").hidden=true;preview.textContent=data.content||"Nije pronađen tekstualni sadržaj."}
-      renderFiles(state.searchResults || state.files,!!state.searchResults);
-      message("");
-    }catch(error){ message(error.message); }
+      const data=await api("/api/vault/file?path="+encodeURIComponent(path));state.activeFile=data;
+      $("vault-rename").hidden=false;$("vault-delete").hidden=false;$("vault-document-name").textContent=data.name;$("vault-document-meta").textContent=data.ext.toUpperCase()+" · "+path;
+      editor.value=data.content||"";setPreviewMode();renderFiles(state.searchResults||state.files,!!state.searchResults);message("");
+    }catch(error){message(error.message);}
   }
 
   async function search(){
@@ -364,18 +388,11 @@
   }
 
   async function saveFile(){
-    if(!state.activeFile) return;
+    if(!state.activeFile||!state.editMode)return;
     try{
-      const result = await api("/api/vault/file",{
-        method:"POST",body:JSON.stringify({
-          source_id:state.activeFile.source_id,
-          path:state.activeFile.path,
-          content:$("vault-editor").value
-        })
-      });
-      message("Fajl je sačuvan: "+result.path);
-      await loadFiles();
-    }catch(error){ message(error.message); }
+      const result=await api("/api/vault/file",{method:"POST",body:JSON.stringify({source_id:state.activeFile.source_id,path:state.activeFile.path,content:editor.value})});
+      state.activeFile.content=editor.value;message("Fajl je sačuvan: "+result.path);await loadFiles();await openFile(result.path);
+    }catch(error){message(error.message);}
   }
 
   function fillSubfolders(){
@@ -432,7 +449,7 @@
         else{
           await api("/api/vault/file?path="+encodeURIComponent(item.path),{method:"DELETE"});
           const active=state.activeFile&&state.activeFile.path===item.path;
-          if(active){state.activeFile=null;$("vault-document-name").textContent="Odaberi dokument";$("vault-document-meta").textContent="";$("vault-editor").hidden=true;$("vault-md-toolbar").hidden=true;$("vault-preview").hidden=false;$("vault-preview").textContent="Odaberi fajl iz lijevog panela ili pokreni pretragu.";$("vault-save").hidden=true;$("vault-rename").hidden=true;$("vault-delete").hidden=true;}
+          if(active){state.activeFile=null;state.editMode=false;$("vault-document-name").textContent="Odaberi dokument";$("vault-document-meta").textContent="";$("vault-editor").hidden=true;$("vault-md-toolbar").hidden=true;$("vault-preview").hidden=false;$("vault-preview").textContent="Odaberi fajl iz lijevog panela ili pokreni pretragu.";$("vault-save").hidden=true;$("vault-edit").hidden=true;$("vault-cancel-edit").hidden=true;$("vault-rename").hidden=true;$("vault-delete").hidden=true;}
           closeModal("vault-confirm-modal");await loadFiles();message("Fajl je trajno obrisan.");
         }
       }catch(error){message(error.message);}
@@ -504,9 +521,14 @@
     }catch(error){message(error.message,true);}
   }
 
-  $("vault-source-select").addEventListener("change",loadFiles);
+  $("vault-source-select").addEventListener("change",()=>{state.openFolders.clear();state.knownFolders.clear();state.activeFile=null;$("vault-rename").hidden=true;$("vault-delete").hidden=true;$("vault-edit").hidden=true;$("vault-cancel-edit").hidden=true;$("vault-save").hidden=true;loadFiles();});
   $("vault-search-button").addEventListener("click",search);
-  $("vault-search").addEventListener("keydown",event=>{if(event.key==="Enter")search();});
+  $("vault-search").addEventListener("input",()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(search,260);});
+  $("vault-search").addEventListener("keydown",event=>{if(event.key==="Enter"){clearTimeout(state.searchTimer);search();}});
+  $("vault-expand-all").addEventListener("click",()=>{state.openFolders=new Set(state.knownFolders);renderFiles(state.files,false);});
+  $("vault-collapse-all").addEventListener("click",()=>{state.openFolders.clear();renderFiles(state.files,false);});
+  $("vault-edit").addEventListener("click",beginEdit);$("vault-cancel-edit").addEventListener("click",cancelEdit);
+  document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"&&state.editMode){event.preventDefault();saveFile();}});
   $("vault-new-note").addEventListener("click",newNote);
   $("vault-note-form").addEventListener("submit",createNote);
   $("vault-rename").addEventListener("click",()=>openRename(state.activeFile));
