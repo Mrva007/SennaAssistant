@@ -14,7 +14,8 @@
   "nav": {
     "ai_agent": "AI Assistant",
     "system_info": "System Status",
-    "admin": "Administration"
+    "admin": "Administration",
+    "vault": "Vault"
   },
   "top": {
     "voice_idle": "Voice commands",
@@ -44,7 +45,9 @@
     "tab_logs": "System logs",
     "tab_modules": "Modules",
     "clear_logs": "Clear logs",
-    "reset_password": "Reset password"
+    "reset_password": "Reset password",
+    "col_user": "User",
+    "col_device": "Device"
   },
   "password_change": {
     "title": "Password change required",
@@ -64,5 +67,16 @@
     "confirm_password": "Confirm new password",
     "passwords_mismatch": "The password confirmation does not match.",
     "same_password_error": "The new password must be different from the current password."
+  },
+  "vault": {
+    "title": "Vault",
+    "search_placeholder": "Search all permitted sources...",
+    "new_note": "New note",
+    "upload": "Upload file",
+    "reindex": "Reindex",
+    "manage_sources": "Manage sources",
+    "save": "Save",
+    "access_all": "All users with Vault access",
+    "access_restricted": "Selected users"
   }
 }
