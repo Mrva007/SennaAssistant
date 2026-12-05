@@ -96,6 +96,11 @@
     "transcribing": "Transcription en cours…",
     "transcript_unavailable": "La transcription n’est pas encore disponible.",
     "transcription_done": "Transcription terminée.",
-    "copy_failed": "Le presse-papiers n’est pas disponible dans ce navigateur."
+    "copy_failed": "Le presse-papiers n’est pas disponible dans ce navigateur.",
+    "open": "Ouvrir",
+    "move": "Déplacer",
+    "properties": "Propriétés",
+    "target_folder": "Dossier de destination",
+    "parent_folder": "Dossier parent"
   }
 }

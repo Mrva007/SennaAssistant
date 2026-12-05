@@ -58,7 +58,7 @@
 
   <div id="vault-folder-modal" class="vault-modal" hidden><form id="vault-folder-form" class="vault-modal-card vault-compact-modal">
     <div class="vault-modal-head"><h3>Novi folder</h3><button class="icon-button" type="button" data-close-modal="vault-folder-modal" aria-label="Zatvori">×</button></div>
-    <label for="vault-folder-parent">Roditeljski folder</label><select id="vault-folder-parent"></select>
+    <label for="vault-folder-parent" data-i18n="vault.parent_folder">Roditeljski folder</label><select id="vault-folder-parent"></select>
     <label for="vault-folder-name">Naziv novog foldera</label><input id="vault-folder-name" required maxlength="120" placeholder="Npr. Bilješke">
     <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-folder-modal">Odustani</button><button class="btn primary" type="submit">Kreiraj folder</button></div>
   </form></div>
@@ -90,6 +90,17 @@
   <div id="vault-confirm-modal" class="vault-modal" hidden><div class="vault-modal-card vault-compact-modal">
     <div class="vault-modal-head"><h3>Potvrda</h3><button class="icon-button" type="button" data-close-modal="vault-confirm-modal" aria-label="Zatvori">×</button></div>
     <p id="vault-confirm-text"></p><div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-confirm-modal">Odustani</button><button class="btn danger" id="vault-confirm-action" type="button">Obriši</button></div>
+  </div></div>
+  <div id="vault-move-modal" class="vault-modal" hidden><form id="vault-move-form" class="vault-modal-card vault-compact-modal">
+    <div class="vault-modal-head"><h3 data-i18n="vault.move">Premjesti</h3><button class="icon-button" type="button" data-close-modal="vault-move-modal" aria-label="Zatvori">×</button></div>
+    <p id="vault-move-item" class="vault-muted"></p>
+    <label for="vault-move-target" data-i18n="vault.target_folder">Odredišni folder</label><select id="vault-move-target" required></select>
+    <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-move-modal">Odustani</button><button class="btn primary" type="submit">Premjesti</button></div>
+  </form></div>
+  <div id="vault-properties-modal" class="vault-modal" hidden><div class="vault-modal-card vault-compact-modal">
+    <div class="vault-modal-head"><h3 data-i18n="vault.properties">Svojstva</h3><button class="icon-button" type="button" data-close-modal="vault-properties-modal" aria-label="Zatvori">×</button></div>
+    <dl id="vault-properties-list" class="vault-properties-list"></dl>
+    <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-properties-modal">Zatvori</button></div>
   </div></div>
   <div id="vault-context-menu" class="vault-context-menu" hidden></div>
   <div id="vault-toast" class="vault-toast" role="status" aria-live="polite"></div>
@@ -146,7 +157,7 @@
 .vault-compact-modal{width:min(100%,460px)}.vault-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.vault-modal-head h3{margin:0}
 .vault-modal-card label{display:block;margin:10px 0 6px;color:var(--muted);font-size:.83rem}.vault-modal-card input,.vault-modal-card select{width:100%}.vault-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .vault-context-menu{position:fixed;z-index:80;min-width:150px;padding:5px;border:1px solid var(--border);border-radius:9px;background:var(--panel);box-shadow:var(--shadow)}
-.vault-context-menu button{display:block;width:100%;padding:9px 11px;border:0;border-radius:6px;background:transparent;color:var(--text);text-align:left;white-space:nowrap}.vault-context-menu button:hover{background:var(--raised)}.vault-context-menu button[data-context-action="delete"]{color:var(--danger)}.vault-tree-folder-head:focus-visible,.vault-file-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.vault-context-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-radius:6px;background:transparent;color:var(--text);text-align:left;white-space:nowrap}.vault-context-menu button:hover{background:var(--raised)}.vault-context-icon{display:inline-grid;place-items:center;width:18px;color:var(--muted);font-size:1rem}.vault-properties-list{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:9px 14px;margin:0}.vault-properties-list dt{color:var(--muted);font-size:.82rem}.vault-properties-list dd{margin:0;overflow-wrap:anywhere;font-size:.84rem}.vault-context-menu button[data-context-action="delete"]{color:var(--danger)}.vault-tree-folder-head:focus-visible,.vault-file-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .vault-toast{position:fixed;right:24px;bottom:22px;z-index:70;max-width:min(440px,calc(100vw - 32px));padding:11px 15px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s ease,transform .18s ease}.vault-toast.visible{opacity:1;transform:translateY(0)}.vault-toast.error{border-color:var(--danger)}
 
 @media(max-width:1100px){.vault-toolbar{align-items:flex-start;flex-direction:column}.vault-toolbar-controls{width:100%;justify-content:flex-start;flex-wrap:wrap}.vault-toolbar-controls input[type=search]{flex:1;min-width:180px}}
@@ -198,7 +209,7 @@
   const accessRestricted = $("vault-source-access").querySelector('option[value="restricted"]');
   if (accessAll) accessAll.textContent = Senna.t("vault.access_all");
   if (accessRestricted) accessRestricted.textContent = Senna.t("vault.access_restricted");
-  const state = {sources:[], files:[], folders:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
+  const state = {sources:[], files:[], folders:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, moveTarget:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
   // Editor icon controls use translated native tooltips and accessible names.
   [["vault-save","vault.save"],["vault-rename","vault.rename"],["vault-delete","vault.delete"],["vault-edit","vault.edit"],["vault-cancel-edit","vault.preview"],["vault-expand-all","vault.expand_all"],["vault-collapse-all","vault.collapse_all"]].forEach(([id,key])=>{
     const label=Senna.t(key);
@@ -219,10 +230,12 @@
   function isMediaPath(path){return /\.(mp3|wav|m4a|ogg|flac|mp4|mkv|webm)$/i.test(String(path||""));}
   function showContextMenu(event,item){
     const menu=$("vault-context-menu");state.contextFile=item;menu.innerHTML="";
-    const actions=item.kind==="folder"
-      ? [["new-folder","Novi podfolder ovdje"],["new-note","Nova bilješka ovdje"],["upload","Upload fajla ovdje"],["rename","Preimenuj folder"],["delete","Obriši folder"]]
-      : [["open","Otvori"],["rename","Preimenuj"],...(isMediaPath(item.path)?[["transcribe","Transkribuj ponovo"]]:[]),["delete","Obriši"]];
-    actions.forEach(([action,label])=>{const button=document.createElement("button");button.type="button";button.dataset.contextAction=action;button.textContent=label;menu.appendChild(button);});
+    const actions=[["open","↗","vault.open"],["rename","✎","vault.rename"],["move","⇢","vault.move"],["delete","⌫","vault.delete"],["properties","ⓘ","vault.properties"]];
+    actions.forEach(([action,icon,key])=>{
+      const button=document.createElement("button");button.type="button";button.dataset.contextAction=action;
+      const glyph=document.createElement("span");glyph.className="vault-context-icon";glyph.setAttribute("aria-hidden","true");glyph.textContent=icon;
+      const label=document.createElement("span");label.textContent=Senna.t(key);button.append(glyph,label);menu.appendChild(button);
+    });
     menu.hidden=false;
     const x=Math.min(event.clientX,window.innerWidth-menu.offsetWidth-8);
     const y=Math.min(event.clientY,window.innerHeight-menu.offsetHeight-8);
@@ -605,6 +618,49 @@
     };
     closeContextMenu();showModal("vault-confirm-modal");
   }
+
+  function openMoveModal(item){
+    state.moveTarget=item;const select=$("vault-move-target");select.innerHTML="";
+    const rootOption=document.createElement("option");rootOption.value="";rootOption.textContent="/";select.appendChild(rootOption);
+    const blocked=item.kind==="folder"?item.path:"";
+    [...new Set(state.folders||[])].sort((a,b)=>a.localeCompare(b)).forEach(folder=>{
+      if(blocked&&(folder===blocked||folder.startsWith(blocked+"/")))return;
+      const option=document.createElement("option");option.value=folder;option.textContent=folder;select.appendChild(option);
+    });
+    $("vault-move-item").textContent=(item.kind==="folder"?"Folder: ":"Fajl: ")+basename(item.path);showModal("vault-move-modal");
+  }
+  async function moveItem(event){
+    event.preventDefault();const item=state.moveTarget;if(!item)return;
+    const sourceId=Number($("vault-source-select").value),targetFolder=$("vault-move-target").value;
+    try{
+      const result=await api("/api/vault/move",{method:"POST",body:JSON.stringify({source_id:sourceId,item_type:item.kind,path:item.path,target_folder:targetFolder})});
+      const activePath=state.activeFile&&state.activeFile.path,source=state.sources.find(entry=>Number(entry.id)===sourceId);
+      const root=String(source?.path||"").replaceAll("\\","/").replace(/\/$/,"");
+      const oldPath=item.kind==="file"?item.path:root+"/"+item.path;let reopen=null;
+      if(activePath&&item.kind==="file"&&activePath===oldPath)reopen=result.path;
+      if(activePath&&item.kind==="folder"&&activePath.replaceAll("\\","/").startsWith(oldPath.replaceAll("\\","/")+"/")){
+        const normalized=activePath.replaceAll("\\","/"),prefix=oldPath.replaceAll("\\","/");
+        reopen=result.path.replaceAll("\\","/")+"/"+normalized.slice(prefix.length+1);
+      }
+      closeModal("vault-move-modal");state.moveTarget=null;await loadFiles();if(reopen)await openFile(reopen);message("Stavka je premještena.");
+    }catch(error){message(error.message);}
+  }
+  async function openProperties(item){
+    try{
+      const data=await api("/api/vault/properties?source_id="+encodeURIComponent($("vault-source-select").value)+"&item_type="+encodeURIComponent(item.kind)+"&path="+encodeURIComponent(item.path));
+      const list=$("vault-properties-list");list.innerHTML="";
+      const rows=[["Naziv",data.name],["Tip",data.item_type==="folder"?"Folder":"Fajl"],["Puna putanja",data.full_path],["Relativna putanja",data.relative_path],["Ekstenzija",data.extension||"—"],["Veličina",formatBytes(data.size_bytes)],
+        ...(data.item_type==="folder"?[["Broj fajlova",data.file_count],["Broj podfoldera",data.folder_count]]:[]),["Izmijenjeno",new Date(data.modified_at).toLocaleString()]];
+      rows.forEach(([label,value])=>{const dt=document.createElement("dt");dt.textContent=label;const dd=document.createElement("dd");dd.textContent=String(value??"—");list.append(dt,dd);});
+      showModal("vault-properties-modal");
+    }catch(error){message(error.message);}
+  }
+  function formatBytes(value){
+    const bytes=Math.max(0,Number(value)||0);if(bytes<1024)return bytes+" B";
+    const units=["KB","MB","GB","TB"];let amount=bytes/1024,index=0;while(amount>=1024&&index<units.length-1){amount/=1024;index++;}
+    return amount.toFixed(amount>=10?1:2)+" "+units[index];
+  }
+
   async function uploadFile(file,subfolder=""){
     const form=new FormData();form.append("file",file);form.append("subfolder",subfolder);
     const status=$("vault-upload-status"),submit=$("vault-upload-submit");
@@ -687,24 +743,17 @@
   $("vault-rename-form").addEventListener("submit",renameFile);
   $("vault-delete").addEventListener("click",()=>askDelete(state.activeFile));
   $("vault-confirm-action").addEventListener("click",()=>{if(state.confirmCallback)state.confirmCallback();});
-  $("vault-context-menu").addEventListener("click",async event=>{
+  $("vault-context-menu").addEventListener("click",event=>{
     const action=event.target.closest("[data-context-action]");if(!action||!state.contextFile)return;
     const item=state.contextFile,choice=action.dataset.contextAction;closeContextMenu();
-    if(item.kind==="folder"){
-      if(choice==="new-folder")openFolderModal(item.path);
-      if(choice==="new-note")newNote(item.path);
-      if(choice==="upload")openUploadModal(item.path);
-      if(choice==="rename")openFolderRename(item.path);
-      if(choice==="delete")askDeleteFolder(item.path);
-      return;
+    if(choice==="open"){
+      if(item.kind==="folder"){state.openFolders.has(item.path)?state.openFolders.delete(item.path):state.openFolders.add(item.path);renderFiles(state.files,false);}
+      else openFile(item.path);
     }
-    if(choice==="open")openFile(item.path);
-    if(choice==="rename")openRename(item);
-    if(choice==="delete")askDelete(item);
-    if(choice==="transcribe"){
-      try{const result=await api("/api/vault/transcribe",{method:"POST",body:JSON.stringify({path:item.path})});if(result.status!=="ok")throw Error(result.message||"Transkripcija nije uspjela");await loadFiles();await openFile(item.path);message("Transkripcija je završena.");}
-      catch(error){message(error.message);}
-    }
+    if(choice==="rename"){if(item.kind==="folder")openFolderRename(item.path);else openRename(item);}
+    if(choice==="move")openMoveModal(item);
+    if(choice==="delete"){if(item.kind==="folder")askDeleteFolder(item.path);else askDelete(item);}
+    if(choice==="properties")openProperties(item);
   });
   root.querySelectorAll("[data-close-modal]").forEach(button=>button.addEventListener("click",()=>closeModal(button.dataset.closeModal)));
   document.addEventListener("click",event=>{if(!$("vault-context-menu").hidden&&!$("vault-context-menu").contains(event.target))closeContextMenu();});
@@ -715,6 +764,7 @@
   $("vault-new-folder").addEventListener("click",()=>openFolderModal(""));
   $("vault-folder-form").addEventListener("submit",createFolder);
   $("vault-folder-rename-form").addEventListener("submit",renameFolder);
+  $("vault-move-form").addEventListener("submit",moveItem);
   $("vault-upload-button").addEventListener("click",openUploadModal);
   $("vault-upload-folder").addEventListener("change",event=>{$("vault-upload-new-folder").hidden=event.target.value!=="__new__";});
   $("vault-upload-form").addEventListener("submit",event=>{

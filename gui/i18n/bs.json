@@ -96,6 +96,11 @@
     "transcribing": "Transkripcija je u toku…",
     "transcript_unavailable": "Transkript još nije dostupan.",
     "transcription_done": "Transkripcija je završena.",
-    "copy_failed": "Kopiranje nije dostupno u ovom pregledniku."
+    "copy_failed": "Kopiranje nije dostupno u ovom pregledniku.",
+    "open": "Otvori",
+    "move": "Premjesti",
+    "properties": "Svojstva",
+    "target_folder": "Odredišni folder",
+    "parent_folder": "Roditeljski folder"
   }
 }

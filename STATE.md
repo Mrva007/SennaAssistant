@@ -93,6 +93,8 @@ Zaštićene rute koriste aktivnu sesiju (`require_active_user`), a administrativ
 | POST | `/api/vault/rename` | Preimenovanje fajla i ažuriranje DB/FTS putanje i naslova |
 | POST | `/api/vault/folders` | Kreiranje podfoldera u korijenu ili unutar postojećeg foldera; aktivni korisnik + ACL + validacija relativne putanje |
 | POST | `/api/vault/folders/rename` | Preimenovanje podfoldera, provjera ACL/putanje i reindeksiranje SQLite putanja |
+| POST | `/api/vault/move` | Premještanje fajla ili foldera unutar istog Vault izvora; ACL, zaštita putanja, zabrana premještanja foldera u sebe/podfolder i reindeksiranje |
+| GET | `/api/vault/properties` | Metapodaci fajla/foldera: puna i relativna putanja, tip, ekstenzija, veličina, vrijeme izmjene i broj fajlova/podfoldera |
 | DELETE | `/api/vault/folders` | Brisanje podfoldera i sadržaja, uz uklanjanje odgovarajućih redova iz `vault_files` i `vault_fts`; korijen i `_templates` su zaštićeni |
 | POST | `/api/vault/upload` | Upload dokumenata i audio/video fajlova (maks. 50 MB), opcionalni `subfolder`; indeksiranje/transkripcija u worker threadu |
 | GET | `/api/vault/media` | Sigurno posluživanje audio/video fajla za HTML5 plejer; aktivni korisnik + ACL izvora |
@@ -116,7 +118,7 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 
 - Lijevi panel prikazuje fajlove kao hijerarhijsko stablo: folderi imaju strelicu, inline SVG ikonicu i broj fajlova/podfajlova. API vraća i sve vidljive podfoldere, uključujući prazne; skriveni/system folderi (npr. `.obsidian` i `.git`) se izostavljaju.
 - Dugme **Novi folder** otvara modal sa izborom roditeljskog foldera i nazivom novog podfoldera; moguće je kreirati folder na bilo kojem nivou.
-- Desni klik na folder nudi: novi podfolder, nova bilješka, upload u folder, preimenovanje i brisanje sa sadržajem. Desni klik na fajl nudi otvaranje, preimenovanje, brisanje i ponovnu transkripciju za audio/video.
+- Desni klik na svaki folder i fajl prikazuje jedinstveni kontekstni meni sa tačno pet opcija: Otvori, Preimenuj, Premjesti, Obriši i Svojstva. Otvaranje fajla prikazuje ga u desnom panelu, a otvaranje foldera širi/sklapa stablo. Ponovna transkripcija ostaje isključivo u desnom panelu.
 - Preimenovanje foldera ažurira putanje u SQLite indeksu reindeksiranjem; brisanje uklanja fajlove sa diska i njihove FTS/metadata zapise. Korijen izvora i sistemski `_templates` nisu dostupni za brisanje.
 - Upload se pokreće kroz modal: izbor korijena ili postojećeg/novog podfoldera, odabir fajla i status uploada/Whisper transkripcije.
 - Folderi se pojedinačno sklapaju/otvaraju; dugmad **Raširi sve** i **Skupi sve** kontrolišu cijelo stablo.
@@ -138,7 +140,9 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - Segmenti transkripta se čuvaju sa vremenskim oznakama `[MM:SS]`. Nedostajuća biblioteka ili greška na pojedinačnom fajlu upisuje jasnu poruku u FTS sadržaj i server log; ostali fajlovi nastavljaju indeksiranje.
 - Vault GUI prikazuje oznake AUD/VID u stablu, HTML5 audio/video kontrole, transkript dohvaćen preko `GET /api/vault/file` i kontrolu za ponovnu transkripciju kada je transkript prazan/nedostupan. Media fajl se servira kroz ACL-zaštićenu `/api/vault/media` rutu.
 - Audio/video prikaz se aktivira prema ekstenziji fajla (uključujući fallback iz putanje), eksplicitno otkriva glavni preview kontejner i koristi URL sa `encodeURIComponent(path)`.
-- Podfolderi se kreiraju kroz ACL-zaštićeni `POST /api/vault/folders`; upload prima opcionalni multipart `subfolder` i snima/indeksira fajl u odabranom folderu.
+- Podfolderi se kreiraju kroz ACL-zaštićeni `POST /api/vault/folders`; modal bira roditeljski folder iz korijena i svih postojećih podfoldera. Upload prima opcionalni multipart `subfolder` i snima/indeksira fajl u odabranom folderu.
+- Premještanje kroz `POST /api/vault/move` radi unutar jednog izvora, provjerava ACL i putanje, odbija kolizije i zabranjuje premještanje korijena, `_templates` i foldera u vlastito stablo. Nakon premještanja radi se reindeksiranje izvora.
+- Svojstva kroz `GET /api/vault/properties` prikazuju ime, tip, punu/relativnu putanju, ekstenziju, veličinu i vrijeme izmjene; za foldere dodatno broj fajlova i podfoldera.
 - CLI akcija `vault__transcribe(file_path)` dostupna je AI Agentu; `POST /api/vault/transcribe` koristi `asyncio.to_thread` da ne blokira event loop.
 
 ## Tehnička pravila projekta
@@ -160,5 +164,6 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 ## Trenutne funkcionalne granice
 
 - Podržani formati: `.md`, `.txt`, `.pdf`, `.docx`, `.xlsx`, `.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`, `.mp4`, `.mkv`, `.webm`; uređivanje je omogućeno za Markdown i TXT, a audio/video imaju lokalnu transkripciju i HTML5 plejer.
+- Kontekstni meni je standardizovan za fajlove i foldere: Open, Rename, Move, Delete i Properties, sa i18n prevodima u bs/en/fr.
 - AI Agent koristi lokalni Ollama servis; dostupni modeli zavise od lokalne instalacije.
 - `data/core.db` i sadržaj Vault foldera su runtime podaci, ne izvorni fajlovi aplikacije.

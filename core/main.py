@@ -4,6 +4,7 @@ import mimetypes
 import re
 import shutil
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from email import policy
 from email.parser import BytesParser
@@ -742,6 +743,156 @@ def vault_delete_folder(source_id: int, folder_path: str, user: dict = Depends(r
         conn.close()
         shutil.rmtree(target)
         return {"status": "ok", "folders": vault_service.list_folders(source)}
+    except HTTPException:
+        raise
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+
+@app.post("/api/vault/move")
+def vault_move_item(payload: dict, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    try:
+        source_id = int(payload.get("source_id"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "source_id nije ispravan")
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    item_type = str(payload.get("item_type", "")).strip().lower()
+    if item_type not in ("file", "folder"):
+        raise HTTPException(400, "item_type mora biti file ili folder")
+    raw_path = str(payload.get("path", "")).strip()
+    if not raw_path:
+        raise HTTPException(400, "Putanja stavke je obavezna")
+    raw_target = str(payload.get("target_folder", "") or "").strip().replace("\\", "/")
+    target_relative = "" if raw_target in ("", "/") else _vault_relative_folder(raw_target)
+    if target_relative == "_templates" or target_relative.startswith("_templates/"):
+        raise HTTPException(403, "Sistemski folder _templates nije dozvoljeno odredište")
+    try:
+        root, destination_dir = _vault_folder_target(source, target_relative)
+        if not destination_dir.is_dir():
+            raise HTTPException(404, "Odredišni folder nije pronađen")
+        if item_type == "folder":
+            relative = _vault_relative_folder(raw_path)
+            if not relative:
+                raise HTTPException(400, "Korijen Vault izvora nije moguće premještati")
+            if relative == "_templates" or relative.startswith("_templates/"):
+                raise HTTPException(403, "Sistemski folder _templates nije moguće premještati")
+            _root, target = _vault_folder_target(source, relative)
+            if not target.is_dir():
+                raise HTTPException(404, "Folder nije pronađen")
+            if target_relative == relative or target_relative.startswith(relative + "/"):
+                raise HTTPException(400, "Folder nije moguće premjestiti u samog sebe ili njegov podfolder")
+            destination = destination_dir / target.name
+            if destination.exists():
+                raise HTTPException(409, "Stavka sa istim nazivom već postoji u odredišnom folderu")
+            shutil.move(str(target), str(destination))
+        else:
+            candidate = Path(raw_path).expanduser()
+            if not candidate.is_absolute():
+                if any(part in ("..", ".") for part in candidate.parts):
+                    raise HTTPException(400, "Putanja fajla nije ispravna")
+                candidate = root / candidate
+            try:
+                lexical_relative = candidate.relative_to(root)
+            except ValueError:
+                raise HTTPException(400, "Fajl mora biti unutar korijena Vault izvora")
+            if any(part in ("..", ".") for part in lexical_relative.parts):
+                raise HTTPException(400, "Putanja fajla nije ispravna")
+            current = root
+            for part in lexical_relative.parts:
+                current = current / part
+                if current.is_symlink():
+                    raise HTTPException(400, "Putanja fajla ne smije prolaziti kroz simbolički link")
+            target = candidate.resolve(strict=True)
+            target.relative_to(root)
+            if not target.is_file():
+                raise HTTPException(404, "Fajl nije pronađen")
+            relative = target.relative_to(root).as_posix()
+            if relative == "_templates" or relative.startswith("_templates/"):
+                raise HTTPException(403, "Sistemski fajlovi _templates se ne mogu premještati")
+            destination = destination_dir / target.name
+            if destination == target:
+                return {"status": "ok", "path": str(target), "relative_path": relative}
+            if destination.exists():
+                raise HTTPException(409, "Fajl sa istim nazivom već postoji u odredišnom folderu")
+            shutil.move(str(target), str(destination))
+        reindex_result = vault_service.reindex_source(source_id)
+        moved = destination.resolve()
+        return {"status": "ok", "path": str(moved), "relative_path": moved.relative_to(root).as_posix(), "reindex": reindex_result}
+    except HTTPException:
+        raise
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/api/vault/properties")
+def vault_item_properties(source_id: int, item_type: str, path: str, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    item_type = str(item_type).strip().lower()
+    if item_type not in ("file", "folder"):
+        raise HTTPException(400, "item_type mora biti file ili folder")
+    raw_path = str(path or "").strip()
+    if not raw_path:
+        raise HTTPException(400, "Putanja stavke je obavezna")
+    try:
+        root = Path(source["path"]).expanduser().resolve()
+        if item_type == "folder":
+            relative = _vault_relative_folder(raw_path)
+            if not relative:
+                raise HTTPException(400, "Svojstva korijena izvora nisu dostupna iz stabla")
+            _root, target = _vault_folder_target(source, relative)
+        else:
+            candidate = Path(raw_path).expanduser()
+            if not candidate.is_absolute():
+                if any(part in ("..", ".") for part in candidate.parts):
+                    raise HTTPException(400, "Putanja fajla nije ispravna")
+                candidate = root / candidate
+            try:
+                lexical_relative = candidate.relative_to(root)
+            except ValueError:
+                raise HTTPException(400, "Fajl mora biti unutar korijena Vault izvora")
+            if any(part in ("..", ".") for part in lexical_relative.parts):
+                raise HTTPException(400, "Putanja fajla nije ispravna")
+            current = root
+            for part in lexical_relative.parts:
+                current = current / part
+                if current.is_symlink():
+                    raise HTTPException(400, "Putanja fajla ne smije prolaziti kroz simbolički link")
+            target = candidate.resolve(strict=True)
+            target.relative_to(root)
+        if not target.exists() or (item_type == "file" and not target.is_file()) or (item_type == "folder" and not target.is_dir()):
+            raise HTTPException(404, "Stavka nije pronađena")
+        stat = target.stat()
+        result = {
+            "status": "ok", "name": target.name,
+            "relative_path": target.relative_to(root).as_posix(),
+            "full_path": str(target), "item_type": item_type,
+            "extension": target.suffix.lower() if item_type == "file" else "",
+            "size_bytes": stat.st_size if item_type == "file" else 0,
+            "modified_at": datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat(),
+        }
+        if item_type == "folder":
+            file_count = folder_count = total_size = 0
+            for child in target.rglob("*"):
+                if child.is_symlink():
+                    continue
+                try:
+                    child.resolve().relative_to(root)
+                    if child.is_file():
+                        file_count += 1
+                        total_size += child.stat().st_size
+                    elif child.is_dir():
+                        folder_count += 1
+                except (OSError, ValueError):
+                    continue
+            result.update({"file_count": file_count, "folder_count": folder_count, "size_bytes": total_size})
+        return result
     except HTTPException:
         raise
     except (ValueError, OSError) as exc:
