@@ -77,6 +77,12 @@
     "manage_sources": "Manage sources",
     "save": "Save",
     "access_all": "All users with Vault access",
-    "access_restricted": "Selected users"
+    "access_restricted": "Selected users",
+    "delete": "Delete",
+    "rename": "Rename",
+    "template": "Template",
+    "empty_template": "Blank note",
+    "subfolder": "Subfolder",
+    "confirm_delete": "Are you sure you want to permanently delete the file"
   }
 }

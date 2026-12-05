@@ -77,6 +77,12 @@
     "manage_sources": "Upravljanje izvorima",
     "save": "Sačuvaj",
     "access_all": "Svi korisnici sa Vault dozvolom",
-    "access_restricted": "Odabrani korisnici"
+    "access_restricted": "Odabrani korisnici",
+    "delete": "Obriši",
+    "rename": "Preimenuj",
+    "template": "Šablon",
+    "empty_template": "Prazna bilješka",
+    "subfolder": "Podfolder",
+    "confirm_delete": "Jeste li sigurni da želite trajno obrisati fajl"
   }
 }

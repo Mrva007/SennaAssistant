@@ -729,6 +729,102 @@ async def vault_upload(request: Request, source_id: int, user: dict = Depends(re
         raise HTTPException(400, str(exc))
 
 
+
+@app.get("/api/vault/templates")
+def vault_templates(source_id: int, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    root = Path(source["path"]).expanduser().resolve()
+    template_dir = root / "_templates"
+    templates = []
+    if template_dir.is_dir():
+        template_root = template_dir.resolve()
+        try:
+            template_root.relative_to(root)
+        except ValueError:
+            raise HTTPException(400, "Vault šabloni moraju biti unutar izvora")
+        for path in sorted(template_root.glob("*.md"), key=lambda item: item.name.lower()):
+            try:
+                resolved = path.resolve()
+                resolved.relative_to(template_root)
+                if resolved.is_file():
+                    templates.append({"name": resolved.stem, "content": resolved.read_text(encoding="utf-8", errors="replace")})
+            except (OSError, ValueError):
+                continue
+    return {"status": "ok", "templates": templates}
+
+
+@app.delete("/api/vault/file")
+def vault_delete_file(path: str, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source, target = _vault_source_for_path(path, sources)
+    root = Path(source["path"]).expanduser().resolve()
+    if target == root or not target.is_file():
+        raise HTTPException(400, "Nije dozvoljeno brisanje korijena Vault izvora ili direktorija")
+    conn = get_db()
+    try:
+        conn.execute("DELETE FROM vault_files WHERE path=? AND source_id=?", (str(target), source["id"]))
+        conn.execute("DELETE FROM vault_fts WHERE path=?", (str(target),))
+        target.unlink()
+        conn.commit()
+    except OSError as exc:
+        conn.rollback()
+        raise HTTPException(400, f"Brisanje fajla nije uspjelo: {exc}")
+    finally:
+        conn.close()
+    return {"status": "ok", "path": str(target)}
+
+
+@app.post("/api/vault/rename")
+def vault_rename_file(payload: dict, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    path_value = str(payload.get("path", "")).strip()
+    new_name = str(payload.get("new_name", "")).strip()
+    if not path_value or not new_name:
+        raise HTTPException(400, "Putanja i novi naziv su obavezni")
+    source, target = _vault_source_for_path(path_value, sources)
+    if not target.is_file():
+        raise HTTPException(400, "Moguće je preimenovati samo fajl")
+    if any(char in new_name for char in '<>:"/\\\\|?*') or any(ord(char) < 32 for char in new_name):
+        raise HTTPException(400, "Novi naziv sadrži nedozvoljene znakove")
+    if new_name.endswith((".", " ")) or len(new_name) > 180 or new_name in (".", ".."):
+        raise HTTPException(400, "Novi naziv nije ispravan")
+    suffix = target.suffix
+    supplied_suffix = Path(new_name).suffix
+    if supplied_suffix and supplied_suffix.lower() != suffix.lower():
+        raise HTTPException(400, "Ekstenzija fajla mora ostati ista")
+    destination = target.with_name(new_name if supplied_suffix else new_name + suffix)
+    if destination == target:
+        return {"status": "ok", "path": str(target), "name": target.name}
+    if destination.exists():
+        raise HTTPException(409, "Fajl s tim nazivom već postoji")
+    try:
+        destination.resolve().relative_to(Path(source["path"]).expanduser().resolve())
+    except ValueError:
+        raise HTTPException(400, "Nova putanja nije unutar Vault izvora")
+    try:
+        target.rename(destination)
+        conn = get_db()
+        try:
+            conn.execute("UPDATE vault_files SET path=? WHERE path=? AND source_id=?", (str(destination), str(target), source["id"]))
+            conn.execute("UPDATE vault_fts SET path=?, title=? WHERE path=?", (str(destination), destination.stem, str(target)))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            try:
+                destination.rename(target)
+            except OSError:
+                pass
+            raise
+        finally:
+            conn.close()
+    except OSError as exc:
+        raise HTTPException(400, f"Preimenovanje nije uspjelo: {exc}")
+    return {"status": "ok", "path": str(destination), "name": destination.name}
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
     await ws.accept()

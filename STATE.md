@@ -1,0 +1,126 @@
+# SennaAssistant — stanje repozitorija
+
+**Stanje:** 2026-12-05  
+**Izvor istine:** grana `main`, repozitorij `Mrva007/SennaAssistant`.
+
+## Arhitektura
+
+SennaAssistant je lokalni modularni AI asistent po principu **Thin Core, fat satellites**. Core pruža FastAPI API, autentifikaciju, SQLite, dinamički loader i CLI runner. Satelit moduli se definišu preko `manifest.json`; deklarisane CLI akcije mogu koristiti GUI i AI Agent.
+
+## Struktura foldera i ključnih fajlova
+
+```text
+SennaAssistant/
+├── core/
+│   ├── main.py          # FastAPI rute, autentifikacija, admin, Vault i WebSocket
+│   ├── auth.py          # PBKDF2 hash lozinki, sesije, provjere prava
+│   ├── database.py      # SQLite konekcija, inicijalizacija i migracije
+│   ├── loader.py        # Učitavanje modula iz manifest.json
+│   ├── runner.py        # CLI izvršavanje i logovanje
+│   ├── agent.py         # Agent petlja i pozivanje modula/alata
+│   └── llm_router.py    # Lokalni Ollama modeli i LLM komunikacija
+├── gui/
+│   ├── index.html       # Glavni GUI shell
+│   ├── app.js           # Login, navigacija, postavke i učitavanje modula
+│   ├── style.css        # Zajednički stilovi i Dark/Light varijable
+│   └── i18n/            # bs.json, en.json, fr.json
+├── modules/
+│   ├── system_info/     # manifest.json, cli.py, ui.html
+│   ├── ai_agent/        # manifest.json, ui.html
+│   ├── admin/           # manifest.json, ui.html
+│   └── vault/           # manifest.json, cli.py, service.py, ui.html
+├── data/
+│   └── core.db          # SQLite baza, automatski se kreira
+├── requirements.txt
+├── pokreni.bat
+├── README.md
+└── STATE.md
+```
+
+Dodatni korijenski fajlovi: `.gitignore` i `info pocetak.txt`. Runtime podaci i folderi u `data/` nastaju tokom rada aplikacije.
+
+## SQLite — `data/core.db`
+
+Šema se inicijalizira u `core/database.py`. Kolone su navedene prema CREATE TABLE i migracijama u kodu.
+
+| Tabela | Kolone |
+|---|---|
+| `users` | `id INTEGER PRIMARY KEY AUTOINCREMENT`; `username TEXT UNIQUE NOT NULL`; `password_hash TEXT NOT NULL`; `role TEXT NOT NULL DEFAULT 'user'`; `theme TEXT NOT NULL DEFAULT 'dark'`; `lang TEXT NOT NULL DEFAULT 'bs'`; `allowed_modules TEXT NOT NULL DEFAULT '["ai_agent"]'`; `must_change_password INTEGER NOT NULL DEFAULT 1`; `created_at DATETIME DEFAULT CURRENT_TIMESTAMP` |
+| `sessions` | `token TEXT PRIMARY KEY`; `user_id INTEGER NOT NULL` (FK → `users.id`, ON DELETE CASCADE); `expires_at DATETIME NOT NULL` |
+| `logs` | `id INTEGER PRIMARY KEY AUTOINCREMENT`; `module TEXT`; `action TEXT`; `status TEXT`; `output TEXT`; `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`; `username TEXT DEFAULT 'system'`; `device TEXT DEFAULT 'local'` |
+| `vault_sources` | `id INTEGER PRIMARY KEY AUTOINCREMENT`; `name TEXT NOT NULL`; `path TEXT UNIQUE NOT NULL`; `access_mode TEXT NOT NULL DEFAULT 'all'`; `allowed_users TEXT NOT NULL DEFAULT '[]'`; `created_at DATETIME DEFAULT CURRENT_TIMESTAMP` |
+| `vault_files` | `path TEXT PRIMARY KEY`; `source_id INTEGER NOT NULL`; `mtime REAL`; `ext TEXT` |
+| `vault_fts` | FTS5 virtualna tabela: `path UNINDEXED`, `source_id UNINDEXED`, `title`, `content` |
+| `settings` | `key TEXT PRIMARY KEY`; `value TEXT` |
+
+`allowed_modules` i `allowed_users` su JSON tekst. `vault_fts` je FTS5 indeks teksta; FTS5 interno kreira pomoćne shadow tabele. Baza čuva metapodatke i indeks, dok dokumenti ostaju u lokalnim/Obsidian folderima.
+
+## API rute iz `core/main.py`
+
+Zaštićene rute koriste aktivnu sesiju (`require_active_user`), a administrativne rute koriste `require_admin`. Prijava/odjava i javni podaci o jezicima su izuzeci.
+
+| Metoda | Ruta | Namjena / zaštita |
+|---|---|---|
+| GET | `/` | Glavni GUI |
+| POST | `/api/auth/login` | Prijava i kreiranje sesije |
+| POST | `/api/auth/logout` | Odjava i brisanje sesije |
+| GET | `/api/i18n/languages` | Dostupni jezici |
+| GET | `/api/auth/me` | Trenutni korisnik; prijavljen korisnik |
+| PATCH | `/api/auth/preferences` | Jezik, tema, korisničko ime/lozinka |
+| GET | `/api/modules` | Moduli dostupni korisniku |
+| GET | `/api/modules/{module_id}/ui` | HTML dozvoljenog modula |
+| POST | `/api/modules/{module_id}/{action_id}` | Izvršavanje CLI akcije |
+| GET | `/api/agent/models` | Lista lokalnih Ollama modela |
+| POST | `/api/agent/chat` | Razgovor i tool calling AI Agenta |
+| GET | `/api/admin/users` | Lista korisnika; admin |
+| POST | `/api/admin/users` | Kreiranje korisnika; admin |
+| PATCH | `/api/admin/users/{user_id}` | Izmjena korisnika; admin |
+| DELETE | `/api/admin/users/{user_id}` | Brisanje korisnika; admin |
+| GET | `/api/admin/logs` | Sistemski logovi; admin |
+| DELETE | `/api/admin/logs` | Brisanje logova; admin |
+| GET | `/api/admin/system-modules` | Pregled učitanih modula; admin |
+| GET | `/api/vault/sources` | Dostupni Vault izvori; aktivni korisnik + Vault dozvola |
+| POST | `/api/vault/sources` | Dodavanje izvora; admin |
+| PATCH | `/api/vault/sources/{source_id}` | Izmjena izvora/ACL; admin |
+| DELETE | `/api/vault/sources/{source_id}` | Uklanjanje izvora iz baze; admin, fajlovi ostaju |
+| POST | `/api/vault/reindex` | Indeksiranje dozvoljenih izvora |
+| GET | `/api/vault/files` | Lista indeksiranih fajlova |
+| GET | `/api/vault/search` | FTS5 pretraga dozvoljenih izvora |
+| GET | `/api/vault/file` | Čitanje dokumenta |
+| POST | `/api/vault/file` | Kreiranje/čuvanje Markdown ili TXT fajla |
+| GET | `/api/vault/templates` | Lista Markdown šablona iz `_templates/` |
+| DELETE | `/api/vault/file` | Trajno brisanje fajla i njegovih DB/FTS zapisa |
+| POST | `/api/vault/rename` | Preimenovanje fajla i ažuriranje DB/FTS putanje i naslova |
+| POST | `/api/vault/upload` | Upload podržanih dokumenata (maks. 50 MB) |
+| WebSocket | `/ws` | Povezivanje i echo poruka |
+
+## Učitani moduli i alati AI Agenta
+
+Loader učitava omogućene module iz `modules/*/manifest.json`. Korisnik vidi samo module koji su mu dodijeljeni; AI Agent dobija samo module dostupne tom korisniku.
+
+| Modul | GUI | Akcije/alati dostupni AI Agentu |
+|---|---|---|
+| `system_info` | Status Sistema | `get_stats` — CPU, RAM, disk i status Ollame |
+| `ai_agent` | Chat UI, izbor modela i slanje poruka | Nema vlastitih manifest akcija |
+| `admin` | Upravljanje korisnicima, logovima i modulima; admin-only | Nema manifest akcija |
+| `vault` | Pretraga, pregled, Markdown/TXT uređivanje, upload, šabloni i izvori | `search`, `read_note`, `list_templates`, `create_note`, `reindex` |
+
+Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo agenta. Administracija je admin-only i nema izložene CLI akcije.
+
+## Tehnička pravila projekta
+
+- **Windows kompatibilnost:** CLI pozivi se izvršavaju kroz `subprocess.run` unutar `asyncio.to_thread`; ovaj obrazac ne uklanjati.
+- **Frontend:** čisti HTML, CSS i Vanilla JavaScript; bez React/Vue/jQuery, vanjskih CDN-ova i vanjskih frontend biblioteka.
+- **Bez browser dijaloga:** UI koristi vlastite modalne prozore i toast/status poruke; ne koristiti `window.prompt`, `window.confirm` ni `window.alert`.
+- **Dark/Light:** koristiti zajedničke CSS varijable iz `gui/style.css`: `--bg`, `--panel`, `--raised`, `--border`, `--text`, `--muted`, `--accent`, `--accent2`, `--danger`, `--input`, `--shadow`. Light override je `:root[data-theme="light"]`.
+- **i18n:** prevodi su u `gui/i18n/bs.json`, `en.json`, `fr.json`; UI labele trebaju koristiti prevodne ključeve.
+- **Modul ugovor:** `manifest.json`, `cli_args_template` i `expose_to_agent` su ugovor loadera, runnera i agenta; ne mijenjati format bez planirane migracije.
+- **Core granice:** `core/llm_router.py` je LLM/Ollama sloj, `core/runner.py` CLI runner/logovanje; izmjene ovih fajlova su izvan opsega zadatka.
+- **Vault sigurnost:** sve Vault rute traže aktivnog korisnika i Vault dozvolu; fajl operacije provjeravaju da putanja pripada izvoru kojem korisnik ima pristup.
+- **Zavisnosti:** koristiti postojeći `requirements.txt`; bez nepotrebnih novih Python paketa.
+
+## Trenutne funkcionalne granice
+
+- Podržani formati: `.md`, `.txt`, `.pdf`, `.docx`, `.xlsx`; uređivanje je omogućeno za Markdown i TXT.
+- AI Agent koristi lokalni Ollama servis; dostupni modeli zavise od lokalne instalacije.
+- `data/core.db` i sadržaj Vault foldera su runtime podaci, ne izvorni fajlovi aplikacije.

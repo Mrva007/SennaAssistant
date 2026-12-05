@@ -77,6 +77,12 @@
     "manage_sources": "Gérer les sources",
     "save": "Enregistrer",
     "access_all": "Tous les utilisateurs autorisés à Vault",
-    "access_restricted": "Utilisateurs sélectionnés"
+    "access_restricted": "Utilisateurs sélectionnés",
+    "delete": "Supprimer",
+    "rename": "Renommer",
+    "template": "Modèle",
+    "empty_template": "Note vide",
+    "subfolder": "Sous-dossier",
+    "confirm_delete": "Voulez-vous vraiment supprimer définitivement le fichier"
   }
 }
