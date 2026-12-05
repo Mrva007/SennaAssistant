@@ -104,6 +104,10 @@
     }
     $("vault-source-caption").textContent = state.sources.length + " dostupnih izvora";
     await loadFiles();
+    if (!state.files.length) {
+      await api("/api/vault/reindex",{method:"POST",body:JSON.stringify({})});
+      await loadFiles();
+    }
   }
 
   function renderFiles(items, searchMode){
