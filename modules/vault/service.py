@@ -163,6 +163,7 @@ def reindex_source(source_id):
     root.mkdir(parents=True, exist_ok=True)
     conn = connect()
     indexed = 0
+    errors = []
     seen = set()
     try:
         for path in root.rglob("*"):
@@ -185,8 +186,11 @@ def reindex_source(source_id):
                 mtime = path.stat().st_mtime
                 if old and old["mtime"] == mtime:
                     continue
-                index_one(conn, source_id, path)
-                indexed += 1
+                try:
+                    if index_one(conn, source_id, path):
+                        indexed += 1
+                except Exception as exc:
+                    errors.append({"path": str(path), "error": str(exc)})
         old_rows = conn.execute(
             "SELECT path FROM vault_files WHERE source_id=?", (source_id,)
         ).fetchall()
@@ -197,7 +201,7 @@ def reindex_source(source_id):
         conn.commit()
     finally:
         conn.close()
-    return {"source_id": source_id, "indexed": indexed}
+    return {"source_id": source_id, "indexed": indexed, "errors": errors}
 
 
 def reindex_all(sources):
