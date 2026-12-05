@@ -37,7 +37,8 @@ SennaAssistant/
 │   │   ├── manifest.json
 │   │   ├── cli.py
 │   │   ├── service.py
-│   │   └── ui.html\n│   ├── admin/           # Administracija korisnika, logova i modula (admin-only)
+│   │   └── ui.html
+│   ├── admin/           # Administracija korisnika, logova i modula (admin-only)
 │   │   ├── manifest.json
 │   │   └── ui.html
 │   ├── ai_agent/        # Chat interfejs i izbor lokalnih modela
