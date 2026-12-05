@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import json
 import os
 import subprocess
@@ -6,7 +7,14 @@ import sys
 from pathlib import Path
 from core.database import get_db
 
-def _exec_sync(cmd: list, cwd: str, env: dict | None = None):
+_USER_INFO = contextvars.ContextVar("senna_runner_user_info", default=None)
+
+def _exec_sync(cmd: list, cwd: str):
+    env = os.environ.copy()
+    env.pop("SENNA_USER_INFO", None)
+    user_info = _USER_INFO.get()
+    if user_info:
+        env["SENNA_USER_INFO"] = json.dumps(user_info, ensure_ascii=False)
     return subprocess.run(
         cmd,
         stdout=subprocess.PIPE,
@@ -36,11 +44,11 @@ async def run_module_action(module: dict, action_id: str, params: dict, user_inf
     executable = sys.executable if cli_cfg.get("executable") == "python" else cli_cfg.get("executable", sys.executable)
     cmd = [executable, str(script_path)] + args
 
-    env = os.environ.copy()
-    env.pop("SENNA_USER_INFO", None)
-    if user_info:
-        env["SENNA_USER_INFO"] = json.dumps(user_info, ensure_ascii=False)
-    proc = await asyncio.to_thread(_exec_sync, cmd, module["_path"], env)
+    context_token = _USER_INFO.set(user_info)
+    try:
+        proc = await asyncio.to_thread(_exec_sync, cmd, module["_path"])
+    finally:
+        _USER_INFO.reset(context_token)
     out_str = proc.stdout.decode("utf-8", errors="replace").strip()
     err_str = proc.stderr.decode("utf-8", errors="replace").strip()
 
