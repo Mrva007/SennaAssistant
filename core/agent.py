@@ -43,7 +43,7 @@ def build_agent_tools(modules: dict) -> tuple[list, dict]:
 
     return tools, tool_map
 
-async def run_agent(user_message: str, model: str, modules: dict, history: list | None = None) -> dict:
+async def run_agent(user_message: str, model: str, modules: dict, history: list | None = None, user_info: dict | None = None) -> dict:
     tools, tool_map = build_agent_tools(modules)
 
     messages = [
@@ -85,7 +85,7 @@ async def run_agent(user_message: str, model: str, modules: dict, history: list 
 
             if fn_name in tool_map:
                 mod, action_id = tool_map[fn_name]
-                result = await run_module_action(mod, action_id, fn_args)
+                result = await run_module_action(mod, action_id, fn_args, user_info=user_info)
                 used_tools.append(fn_name)
                 tool_output = json.dumps(result, ensure_ascii=False)
             else:
