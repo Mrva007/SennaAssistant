@@ -108,6 +108,9 @@
 (function () {
   const root = document.querySelector(".admin-page");
   if (!root) return;
+  const logHeaders = root.querySelectorAll(".admin-log-table thead th");
+  if (logHeaders[1]) logHeaders[1].textContent = Senna.t("admin.col_user");
+  if (logHeaders[2]) logHeaders[2].textContent = Senna.t("admin.col_device");
 
   let availableModules = [];
   let cachedLogs = [];
@@ -183,7 +186,7 @@
       moduleChoices(document.getElementById("admin-create-modules"), ["ai_agent"]);
       renderUsers(usersData.users || []);
     } catch (error) {
-      emptyRow(body, 7, error.message);
+      emptyRow(body, 5, error.message);
       message.textContent = error.message;
     }
   }
@@ -331,7 +334,7 @@
       renderLogs();
       message.textContent = cachedLogs.length ? "" : "Nema zapisa u logovima.";
     } catch (error) {
-      emptyRow(body, 5, error.message);
+      emptyRow(body, 7, error.message);
       message.textContent = error.message;
     }
   }
