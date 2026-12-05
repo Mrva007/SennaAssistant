@@ -37,6 +37,7 @@ async def run_module_action(module: dict, action_id: str, params: dict, user_inf
     cmd = [executable, str(script_path)] + args
 
     env = os.environ.copy()
+    env.pop("SENNA_USER_INFO", None)
     if user_info:
         env["SENNA_USER_INFO"] = json.dumps(user_info, ensure_ascii=False)
     proc = await asyncio.to_thread(_exec_sync, cmd, module["_path"], env)
