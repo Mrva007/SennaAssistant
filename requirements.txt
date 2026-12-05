@@ -1,0 +1,7 @@
+fastapi==0.115.6
+uvicorn
+psutil
+httpx
+pypdf
+python-docx
+openpyxl
