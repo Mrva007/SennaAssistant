@@ -1,6 +1,7 @@
 import asyncio
 import json
 import mimetypes
+import re
 import sqlite3
 from pathlib import Path
 from email import policy
@@ -143,6 +144,20 @@ def _vault_source_for_path(path_value: str, sources: list) -> tuple:
         except (ValueError, OSError):
             continue
     raise HTTPException(404, "Fajl nije pronađen u dozvoljenim Vault izvorima")
+
+
+def _vault_relative_folder(value):
+    raw = str(value or "").strip().replace("\\", "/")
+    if not raw:
+        return ""
+    if raw.startswith("/") or re.match(r"^[A-Za-z]:", raw):
+        raise HTTPException(400, "Putanja foldera mora biti relativna")
+    parts = raw.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise HTTPException(400, "Putanja foldera nije ispravna")
+    if any(part.startswith(".") or any(ord(char) < 32 for char in part) or any(char in '<>:"|?*' for char in part) for part in parts):
+        raise HTTPException(400, "Naziv foldera sadrži nedozvoljene znakove")
+    return "/".join(parts)
 
 
 def _vault_user_list(values):
@@ -622,13 +637,36 @@ def vault_files(source_id: int | None = None, user: dict = Depends(require_activ
         sources = [source for source in sources if source["id"] == source_id]
         if not sources:
             raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
-    result = []
+    result, folders = [], []
     for source in sources:
         for item in vault_service.list_files(source):
             item["source_id"] = source["id"]
             item["source_name"] = source["name"]
             result.append(item)
-    return {"status": "ok", "files": result}
+        visible = vault_service.list_folders(source)
+        folders.extend(visible if source_id is not None else [{"source_id": source["id"], "path": item} for item in visible])
+    return {"status": "ok", "files": result, "folders": folders}
+
+
+@app.post("/api/vault/folders")
+def vault_create_folder(payload: dict, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    try:
+        source_id = int(payload.get("source_id"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "source_id nije ispravan")
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    folder_path = _vault_relative_folder(payload.get("folder_path", ""))
+    if not folder_path:
+        raise HTTPException(400, "Naziv podfoldera je obavezan")
+    try:
+        target = vault_service.safe_path(source, folder_path)
+        target.mkdir(parents=True, exist_ok=True)
+        return {"status": "ok", "folders": vault_service.list_folders(source)}
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc))
 
 
 @app.get("/api/vault/search")
@@ -727,25 +765,29 @@ async def vault_upload(request: Request, source_id: int, user: dict = Depends(re
     try:
         raw = (b"Content-Type: " + content_type.encode("utf-8") + b"\r\nMIME-Version: 1.0\r\n\r\n" + body)
         message = BytesParser(policy=policy.default).parsebytes(raw)
-        uploaded = None
+        uploaded, subfolder_value = None, ""
         for part in message.iter_parts():
             if part.get_content_disposition() != "form-data":
                 continue
-            if part.get_param("name", header="content-disposition") != "file":
-                continue
-            uploaded = (part.get_filename(), part.get_payload(decode=True) or b"")
-            break
+            field_name = part.get_param("name", header="content-disposition")
+            if field_name == "subfolder":
+                subfolder_value = (part.get_payload(decode=True) or b"").decode("utf-8", errors="replace").strip()
+            elif field_name == "file":
+                uploaded = (part.get_filename(), part.get_payload(decode=True) or b"")
         if not uploaded or not uploaded[0]:
             raise HTTPException(400, "Nije pronađen upload fajl")
         filename = Path(uploaded[0].replace("\\", "/")).name
         if Path(filename).suffix.lower() not in vault_service.SUPPORTED:
             raise HTTPException(400, "Nepodržan format fajla")
-        target = vault_service.safe_path(source, filename)
+        subfolder = _vault_relative_folder(subfolder_value)
+        relative_target = f"{subfolder}/{filename}" if subfolder else filename
+        target = vault_service.safe_path(source, relative_target)
         if target.exists():
             stem, suffix = target.stem, target.suffix
             counter = 1
             while target.exists():
-                target = vault_service.safe_path(source, f"{stem}_{counter}{suffix}")
+                relative_target = f"{subfolder}/{stem}_{counter}{suffix}" if subfolder else f"{stem}_{counter}{suffix}"
+                target = vault_service.safe_path(source, relative_target)
                 counter += 1
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(uploaded[1])

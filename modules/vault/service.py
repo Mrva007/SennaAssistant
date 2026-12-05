@@ -293,6 +293,31 @@ def first_source_id():
     return row["id"] if row else None
 
 
+def list_folders(source):
+    """Return all visible relative folders, including empty folders."""
+    root = Path(source["path"]).expanduser().resolve()
+    if not root.is_dir():
+        return []
+    folders, pending = [], [root]
+    while pending:
+        current = pending.pop()
+        try:
+            children = sorted(current.iterdir(), key=lambda item: item.name.lower())
+        except OSError:
+            continue
+        for child in children:
+            if not child.is_dir() or child.is_symlink() or child.name.startswith(".") or child.name in IGNORED_DIRS:
+                continue
+            try:
+                resolved = child.resolve()
+                resolved.relative_to(root)
+            except (OSError, ValueError):
+                continue
+            folders.append(resolved.relative_to(root).as_posix())
+            pending.append(resolved)
+    return sorted(folders, key=str.lower)
+
+
 def list_files(source):
     root = Path(source["path"]).expanduser().resolve()
     conn = connect()

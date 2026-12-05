@@ -84,14 +84,15 @@ Zaštićene rute koriste aktivnu sesiju (`require_active_user`), a administrativ
 | PATCH | `/api/vault/sources/{source_id}` | Izmjena izvora/ACL; admin |
 | DELETE | `/api/vault/sources/{source_id}` | Uklanjanje izvora iz baze; admin, fajlovi ostaju |
 | POST | `/api/vault/reindex` | Indeksiranje dozvoljenih izvora |
-| GET | `/api/vault/files` | Lista indeksiranih fajlova |
+| GET | `/api/vault/files` | Lista indeksiranih fajlova i svih vidljivih podfoldera, uključujući prazne |
 | GET | `/api/vault/search` | FTS5 pretraga dozvoljenih izvora |
 | GET | `/api/vault/file` | Čitanje dokumenta |
 | POST | `/api/vault/file` | Kreiranje/čuvanje Markdown ili TXT fajla |
 | GET | `/api/vault/templates` | Lista Markdown šablona iz `_templates/` |
 | DELETE | `/api/vault/file` | Trajno brisanje fajla i njegovih DB/FTS zapisa |
 | POST | `/api/vault/rename` | Preimenovanje fajla i ažuriranje DB/FTS putanje i naslova |
-| POST | `/api/vault/upload` | Upload dokumenata i audio/video fajlova (maks. 50 MB); indeksiranje/transkripcija u worker threadu |
+| POST | `/api/vault/folders` | Kreiranje podfoldera unutar Vault izvora; aktivni korisnik + ACL + validacija relativne putanje |
+| POST | `/api/vault/upload` | Upload dokumenata i audio/video fajlova (maks. 50 MB), opcionalni `subfolder`; indeksiranje/transkripcija u worker threadu |
 | GET | `/api/vault/media` | Sigurno posluživanje audio/video fajla za HTML5 plejer; aktivni korisnik + ACL izvora |
 | POST | `/api/vault/transcribe` | Ručno pokretanje/ponavljanje transkripcije audio/video fajla; aktivni korisnik + ACL izvora |
 | WebSocket | `/ws` | Povezivanje i echo poruka |
@@ -111,7 +112,9 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 
 ## Vault — navigacija i prikaz dokumenata
 
-- Lijevi panel prikazuje fajlove kao hijerarhijsko stablo: folderi imaju strelicu, inline SVG ikonicu i broj fajlova/podfajlova.
+- Lijevi panel prikazuje fajlove kao hijerarhijsko stablo: folderi imaju strelicu, inline SVG ikonicu i broj fajlova/podfajlova. API vraća i sve vidljive podfoldere, uključujući prazne; skriveni/system folderi (npr. `.obsidian` i `.git`) se izostavljaju.
+- Dugme **Novi folder** otvara modal za kreiranje podfoldera (uključujući ugniježđene putanje poput `Biljeske/2026`).
+- Upload se pokreće kroz modal: izbor korijena ili postojećeg/novog podfoldera, odabir fajla i status uploada/Whisper transkripcije.
 - Folderi se pojedinačno sklapaju/otvaraju; dugmad **Raširi sve** i **Skupi sve** kontrolišu cijelo stablo.
 - Otvoreni folderi se pamte u JavaScript `Set` objektu tokom sesije i ostaju otvoreni/zatvoreni nakon osvježavanja liste poslije snimanja ili preimenovanja.
 - Dok je pretraga aktivna, lijevi panel prikazuje direktne rezultate sa putanjom dokumenta, umjesto hijerarhijskog stabla.
@@ -128,7 +131,9 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - `faster-whisper` se učitava lazy. Model je `SENNA_WHISPER_MODEL` ili podrazumijevani `small`; automatski detektuje jezik, koristi `beam_size=5` i `vad_filter=True`.
 - CUDA se provjerava preko `ctranslate2.get_cuda_device_count()`: CUDA koristi `device="cuda"` / `compute_type="float16"`; CPU fallback koristi `device="cpu"` / `compute_type="int8"`.
 - Segmenti transkripta se čuvaju sa vremenskim oznakama `[MM:SS]`. Nedostajuća biblioteka ili greška na pojedinačnom fajlu upisuje jasnu poruku u FTS sadržaj i server log; ostali fajlovi nastavljaju indeksiranje.
-- Vault GUI prikazuje oznake AUD/VID u stablu, HTML5 audio/video kontrole, transkript i kontrole za kopiranje i ponovnu transkripciju. Media fajl se servira kroz ACL-zaštićenu `/api/vault/media` rutu.
+- Vault GUI prikazuje oznake AUD/VID u stablu, HTML5 audio/video kontrole, transkript dohvaćen preko `GET /api/vault/file` i kontrolu za ponovnu transkripciju kada je transkript prazan/nedostupan. Media fajl se servira kroz ACL-zaštićenu `/api/vault/media` rutu.
+- Audio/video prikaz se aktivira prema ekstenziji fajla (uključujući fallback iz putanje), eksplicitno otkriva glavni preview kontejner i koristi URL sa `encodeURIComponent(path)`.
+- Podfolderi se kreiraju kroz ACL-zaštićeni `POST /api/vault/folders`; upload prima opcionalni multipart `subfolder` i snima/indeksira fajl u odabranom folderu.
 - CLI akcija `vault__transcribe(file_path)` dostupna je AI Agentu; `POST /api/vault/transcribe` koristi `asyncio.to_thread` da ne blokira event loop.
 
 ## Tehnička pravila projekta

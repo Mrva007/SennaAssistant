@@ -7,7 +7,7 @@
       <button class="btn" id="vault-search-button">Pretraži</button>
       <button class="btn" id="vault-new-note" data-i18n="vault.new_note">Nova bilješka</button>
       <button class="btn" id="vault-upload-button" data-i18n="vault.upload">Upload fajla</button>
-      <input id="vault-upload-input" type="file" accept=".md,.txt,.pdf,.docx,.xlsx,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.mkv,.webm" hidden>
+
       <button class="btn" id="vault-reindex" data-i18n="vault.reindex">Indeksiraj</button>
       <button class="btn" id="vault-manage-sources" data-i18n="vault.manage_sources" hidden>Upravljanje izvorima</button>
     </div>
@@ -15,7 +15,7 @@
 
   <div class="vault-layout">
     <aside class="vault-sidebar">
-      <div class="vault-sidebar-head"><strong id="vault-list-title">Fajlovi</strong><div class="vault-tree-tools"><span id="vault-file-count">0</span><button class="vault-tree-tool" id="vault-expand-all" type="button" data-i18n-title="vault.expand_all" title="Raširi sve" aria-label="Raširi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8M12 8v8"/></svg></button><button class="vault-tree-tool" id="vault-collapse-all" type="button" data-i18n-title="vault.collapse_all" title="Skupi sve" aria-label="Skupi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8"/></svg></button></div></div>
+      <div class="vault-sidebar-head"><strong id="vault-list-title">Fajlovi</strong><div class="vault-tree-tools"><span id="vault-file-count">0</span><button class="vault-tree-tool" id="vault-expand-all" type="button" data-i18n-title="vault.expand_all" title="Raširi sve" aria-label="Raširi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8M12 8v8"/></svg></button><button class="vault-tree-tool" id="vault-collapse-all" type="button" data-i18n-title="vault.collapse_all" title="Skupi sve" aria-label="Skupi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8"/></svg></button><button class="vault-tree-tool" id="vault-new-folder" type="button" title="Novi folder" aria-label="Novi folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v6M9 14h6"/></svg></button></div></div>
       <div id="vault-file-list" class="vault-file-list"><p class="vault-muted">Učitavanje...</p></div>
     </aside>
     <main class="vault-document">
@@ -56,6 +56,19 @@
   <p id="vault-message" class="vault-message" role="status"></p>
 
 
+  <div id="vault-folder-modal" class="vault-modal" hidden><form id="vault-folder-form" class="vault-modal-card vault-compact-modal">
+    <div class="vault-modal-head"><h3>Novi folder</h3><button class="icon-button" type="button" data-close-modal="vault-folder-modal" aria-label="Zatvori">×</button></div>
+    <label for="vault-folder-path">Naziv foldera ili relativna putanja</label><input id="vault-folder-path" required maxlength="240" placeholder="Muzika ili Biljeske/2026">
+    <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-folder-modal">Odustani</button><button class="btn primary" type="submit">Kreiraj folder</button></div>
+  </form></div>
+  <div id="vault-upload-modal" class="vault-modal" hidden><form id="vault-upload-form" class="vault-modal-card vault-compact-modal">
+    <div class="vault-modal-head"><h3>Upload fajla</h3><button class="icon-button" type="button" data-close-modal="vault-upload-modal" aria-label="Zatvori">×</button></div>
+    <label for="vault-upload-folder">Ciljni folder</label><select id="vault-upload-folder" required></select>
+    <input id="vault-upload-new-folder" type="text" maxlength="240" placeholder="Naziv novog podfoldera" hidden>
+    <label for="vault-upload-file">Odaberi fajl</label><input id="vault-upload-file" type="file" accept=".md,.txt,.pdf,.docx,.xlsx,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.mkv,.webm" required>
+    <p id="vault-upload-status" class="vault-media-status" role="status"></p>
+    <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-upload-modal">Odustani</button><button class="btn primary" id="vault-upload-submit" type="submit">Pokreni upload</button></div>
+  </form></div>
   <div id="vault-note-modal" class="vault-modal" hidden><form id="vault-note-form" class="vault-modal-card vault-compact-modal">
     <div class="vault-modal-head"><h3 data-i18n="vault.new_note">Nova bilješka</h3><button class="icon-button" type="button" data-close-modal="vault-note-modal" aria-label="Zatvori">×</button></div>
     <label for="vault-note-title">Naziv bilješke</label><input id="vault-note-title" required maxlength="120" placeholder="Naziv bez .md">
@@ -133,7 +146,9 @@
 @media(max-width:1100px){.vault-toolbar{align-items:flex-start;flex-direction:column}.vault-toolbar-controls{width:100%;justify-content:flex-start;flex-wrap:wrap}.vault-toolbar-controls input[type=search]{flex:1;min-width:180px}}
 @media(max-width:720px){.vault-layout{grid-template-columns:1fr;grid-template-rows:minmax(220px,35vh) minmax(400px,1fr)}.vault-sidebar{min-height:0}.vault-file-list{max-height:30vh}.vault-source-form{grid-template-columns:1fr}.vault-source-form h4,.vault-source-form button{grid-column:auto}.vault-source-admin-row{grid-template-columns:1fr 1fr}.vault-source-admin-row small{grid-column:1/-1}}
 
-.vault-media-player{display:block;width:100%;max-height:62vh;margin:0 0 20px;border:1px solid var(--border);border-radius:10px;background:var(--raised)}
+.vault-preview[hidden],.vault-editor[hidden]{display:none!important}
+.vault-media-player{display:block;width:100%;max-width:100%;max-height:420px;margin:0 0 20px;border:1px solid var(--border);border-radius:8px;background:var(--raised)}
+.vault-media-player:where(audio){width:100%}
 .vault-media-player:where(video){aspect-ratio:16/9;object-fit:contain}
 .vault-transcript-heading{margin:18px 0 8px;font-size:1rem;color:var(--text)}
 .vault-transcript{margin:0;padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--raised);color:var(--text);font:.88rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -177,7 +192,7 @@
   const accessRestricted = $("vault-source-access").querySelector('option[value="restricted"]');
   if (accessAll) accessAll.textContent = Senna.t("vault.access_all");
   if (accessRestricted) accessRestricted.textContent = Senna.t("vault.access_restricted");
-  const state = {sources:[], files:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
+  const state = {sources:[], files:[], folders:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
   // Editor icon controls use translated native tooltips and accessible names.
   [["vault-save","vault.save"],["vault-rename","vault.rename"],["vault-delete","vault.delete"],["vault-edit","vault.edit"],["vault-cancel-edit","vault.preview"],["vault-expand-all","vault.expand_all"],["vault-collapse-all","vault.collapse_all"]].forEach(([id,key])=>{
     const label=Senna.t(key);
@@ -279,36 +294,55 @@
     if(inCode)out.push("<pre><code>"+escapeHtml(code.join("\n"))+"</code></pre>");
     flushP();closeList();return out.join("\n");
   }
-  function renderMediaPreview(){
-    const file=state.activeFile,ext=String(file?.ext||"").toLowerCase(),isVideo=[".mp4",".mkv",".webm"].includes(ext);
+  function isMediaFile(file){
+    const pathExt=String(file?.path||"").match(/\\.[^.\\/]+$/)?.[0]?.toLowerCase()||"";
+    const ext=String(file?.ext||pathExt).toLowerCase();
+    return [".mp3",".wav",".m4a",".ogg",".flac",".mp4",".mkv",".webm"].includes(ext);
+  }
+  async function renderMediaPreview(){
+    const file=state.activeFile;if(!file)return;
+    const pathExt=String(file.path||"").match(/\\.[^.\\/]+$/)?.[0]?.toLowerCase()||"";
+    const ext=String(file.ext||pathExt).toLowerCase(),isVideo=[".mp4",".mkv",".webm"].includes(ext);
+    preview.hidden=false;preview.style.display="block";editor.hidden=true;toolbar.hidden=true;
     preview.innerHTML="";preview.classList.remove("vault-preview-plain");
-    const player=document.createElement(isVideo?"video":"audio");player.controls=true;player.preload="metadata";player.className="vault-media-player";
-    if(isVideo)player.playsInline=true;
+    const player=document.createElement(isVideo?"video":"audio");
+    player.controls=true;player.preload="metadata";player.className="vault-media-player";
+    if(isVideo){player.playsInline=true;player.style.maxWidth="100%";player.style.maxHeight="420px";player.style.borderRadius="8px";}
     player.src="/api/vault/media?path="+encodeURIComponent(file.path);preview.appendChild(player);
     const heading=document.createElement("h3");heading.className="vault-transcript-heading";heading.textContent=Senna.t("vault.transcript")||"Transkript";preview.appendChild(heading);
-    const transcript=document.createElement("pre");transcript.className="vault-transcript";transcript.textContent=file.content||Senna.t("vault.transcript_unavailable")||"Transkript još nije dostupan.";preview.appendChild(transcript);
+    let transcriptText=String(file.content||"").trim();
+    if(!transcriptText||/transkript još nije dostupan|transkripcija nije uspjela/i.test(transcriptText))transcriptText="";
+    const transcript=document.createElement("pre");transcript.className="vault-transcript";
+    transcript.textContent=transcriptText||(Senna.t("vault.transcript_unavailable")||"Transkript još nije dostupan. Pokreni transkripciju ponovo.");preview.appendChild(transcript);
     const actions=document.createElement("div");actions.className="vault-media-actions";
-    const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent=Senna.t("vault.copy_transcript")||"Kopiraj transkript";
-    copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(transcript.textContent);message("Transkript je kopiran.");}catch(error){message(Senna.t("vault.copy_failed")||"Kopiranje nije dostupno.");}});
-    const retry=document.createElement("button");retry.type="button";retry.className="btn";retry.textContent=Senna.t("vault.transcribe")||"Ponovi transkripciju";
+    if(transcriptText){
+      const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent=Senna.t("vault.copy_transcript")||"Kopiraj transkript";
+      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(transcriptText);message("Transkript je kopiran.");}catch(error){message(Senna.t("vault.copy_failed")||"Kopiranje nije dostupno.");}});
+      actions.appendChild(copy);
+    }
+    const retry=document.createElement("button");retry.type="button";retry.className="btn";retry.textContent=Senna.t("vault.transcribe")||"Transkribuj ponovo";
     const status=document.createElement("span");status.className="vault-media-status";status.setAttribute("role","status");
     retry.addEventListener("click",async()=>{
       retry.disabled=true;status.textContent=Senna.t("vault.transcribing")||"Transkripcija je u toku…";
       try{
         const result=await api("/api/vault/transcribe",{method:"POST",body:JSON.stringify({path:file.path})});
-        if(result.status!=="ok"){status.textContent=result.message||"Transkripcija nije uspjela.";message(status.textContent);return;}
-        const activePath=file.path;await openFile(activePath);message(Senna.t("vault.transcription_done")||"Transkripcija je završena.");
+        if(result.status!=="ok"){status.textContent=result.message||"Transkripcija nije uspjela.";return;}
+        const refreshed=await api("/api/vault/file?path="+encodeURIComponent(file.path));
+        state.activeFile={...refreshed,ext:String(refreshed.ext||ext).toLowerCase()};
+        $("vault-document-name").textContent=refreshed.name;$("vault-document-meta").textContent=refreshed.ext.toUpperCase()+" · "+file.path;
+        await renderMediaPreview();message(Senna.t("vault.transcription_done")||"Transkripcija je završena.");
       }catch(error){status.textContent=error.message;message(error.message);}
       finally{retry.disabled=false;}
     });
-    actions.append(copy,retry,status);preview.appendChild(actions);
+    actions.append(retry,status);preview.appendChild(actions);
   }
   function setPreviewMode(){
     state.editMode=false;previewMode=false;toolbar.hidden=true;editor.hidden=true;preview.hidden=false;
     $("vault-save").hidden=true;$("vault-edit").hidden=!(state.activeFile&&state.activeFile.editable&&[".md",".txt"].includes(String(state.activeFile.ext||"").toLowerCase()));
     $("vault-cancel-edit").hidden=true;
     const ext=String(state.activeFile?.ext||"").toLowerCase();
-    if([".mp3",".wav",".m4a",".ogg",".flac",".mp4",".mkv",".webm"].includes(ext)){renderMediaPreview();}
+    preview.hidden=false;
+    if(isMediaFile(state.activeFile)){renderMediaPreview();}
     else if(ext===".md"){preview.classList.remove("vault-preview-plain");preview.innerHTML=renderMarkdown(state.activeFile.content||"");}
     else{preview.classList.add("vault-preview-plain");preview.textContent=state.activeFile?.content||"Nije pronađen tekstualni sadržaj.";}
   }
@@ -360,9 +394,12 @@
   }
   function renderFiles(items,searchMode){
     const list=$("vault-file-list");list.innerHTML="";$("vault-list-title").textContent=searchMode?"Rezultati pretrage":"Fajlovi";$("vault-file-count").textContent=items.length;
-    if(!items.length){list.innerHTML='<p class="vault-muted">Nema pronađenih fajlova.</p>';return;}
+    if(searchMode&&!items.length){list.innerHTML='<p class="vault-muted">Nema pronađenih fajlova.</p>';return;}
     if(searchMode){items.forEach(item=>list.appendChild(fileNode(item)));return;}
+    if(!items.length&&!(state.folders||[]).length){list.innerHTML='<p class="vault-muted">Nema fajlova ni podfoldera.</p>';return;}
     const tree={folders:new Map(),files:[]},foundFolders=new Set();
+    const ensureFolder=relative=>{const parts=String(relative||"").replaceAll("\\\\","/").split("/").filter(Boolean);let node=tree;const parent=[];parts.forEach(part=>{parent.push(part);if(!node.folders.has(part))node.folders.set(part,{folders:new Map(),files:[]});node=node.folders.get(part);foundFolders.add(parent.join("/"));});};
+    (state.folders||[]).forEach(ensureFolder);
     const source=state.sources.find(item=>String(item.id)===String($("vault-source-select").value));
     items.forEach(item=>{
       let rel=String(item.relative_path||"").replaceAll("\\","/");
@@ -395,12 +432,15 @@
     state.searchResults = null;
     const data = await api("/api/vault/files?source_id="+encodeURIComponent(sourceId));
     state.files = data.files || [];
+    state.folders = (data.folders || []).map(item=>typeof item==="string"?item:item.path).filter(Boolean);
     renderFiles(state.files,false);
   }
 
   async function openFile(path){
     try{
-      const data=await api("/api/vault/file?path="+encodeURIComponent(path));state.activeFile=data;
+      const data=await api("/api/vault/file?path="+encodeURIComponent(path));
+      data.ext=String(data.ext||String(path).match(/\\.[^.\\/]+$/)?.[0]||"").toLowerCase();
+      state.activeFile=data;
       $("vault-rename").hidden=false;$("vault-delete").hidden=false;$("vault-document-name").textContent=data.name;$("vault-document-meta").textContent=data.ext.toUpperCase()+" · "+path;
       editor.value=data.content||"";setPreviewMode();renderFiles(state.searchResults||state.files,!!state.searchResults);message("");
     }catch(error){message(error.message);}
@@ -428,9 +468,28 @@
   }
 
   function fillSubfolders(){
-    const datalist=$("vault-subfolder-options");datalist.innerHTML="";const folders=new Set();
-    state.files.forEach(item=>{const parts=(item.relative_path||"").replaceAll("\\","/").split("/");parts.pop();for(let i=1;i<=parts.length;i++)folders.add(parts.slice(0,i).join("/"));});
-    [...folders].sort((a,b)=>a.localeCompare(b)).forEach(folder=>{const option=document.createElement("option");option.value=folder;datalist.appendChild(option);});
+    const datalist=$("vault-subfolder-options");datalist.innerHTML="";
+    [...new Set(state.folders||[])].sort((a,b)=>a.localeCompare(b)).forEach(folder=>{const option=document.createElement("option");option.value=folder;datalist.appendChild(option);});
+  }
+  function fillUploadFolders(){
+    const select=$("vault-upload-folder");select.innerHTML="";
+    const rootOption=document.createElement("option");rootOption.value="";rootOption.textContent="/ (korijen izvora)";select.appendChild(rootOption);
+    [...new Set(state.folders||[])].sort((a,b)=>a.localeCompare(b)).forEach(folder=>{const option=document.createElement("option");option.value=folder;option.textContent=folder;select.appendChild(option);});
+    const newOption=document.createElement("option");newOption.value="__new__";newOption.textContent="＋ Unesi novi podfolder…";select.appendChild(newOption);
+    $("vault-upload-new-folder").hidden=true;
+  }
+  async function openUploadModal(){
+    if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
+    await loadFiles();$("vault-upload-form").reset();fillUploadFolders();$("vault-upload-status").textContent="";
+    showModal("vault-upload-modal");
+  }
+  async function createFolder(event){
+    event.preventDefault();const folderPath=$("vault-folder-path").value.trim().replaceAll("\\\\","/");
+    if(!folderPath){message("Unesi naziv foldera.");return;}
+    try{
+      await api("/api/vault/folders",{method:"POST",body:JSON.stringify({source_id:Number($("vault-source-select").value),folder_path:folderPath})});
+      closeModal("vault-folder-modal");$("vault-folder-form").reset();await loadFiles();message("Folder je kreiran.");
+    }catch(error){message(error.message);}
   }
   async function newNote(){
     if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
@@ -488,16 +547,19 @@
     };
     closeContextMenu();showModal("vault-confirm-modal");
   }
-  async function uploadFile(file){
-    const form = new FormData(); form.append("file",file);
+  async function uploadFile(file,subfolder=""){
+    const form=new FormData();form.append("file",file);form.append("subfolder",subfolder);
+    const status=$("vault-upload-status"),submit=$("vault-upload-submit");
+    submit.disabled=true;status.textContent="Upload i indeksiranje u toku. Ako je audio/video, Whisper transkripcija se izvršava prije završetka.";
     try{
-      const response = await fetch("/api/vault/upload?source_id="+encodeURIComponent($("vault-source-select").value),{
-        method:"POST",credentials:"same-origin",body:form
-      });
-      const data = await response.json().catch(()=>({}));
-      if(!response.ok) throw Error(data.detail || "Upload nije uspio");
-      await loadFiles(); await openFile(data.path); message("Fajl je dodan i indeksiran.");
-    }catch(error){ message(error.message); }
+      const response=await fetch("/api/vault/upload?source_id="+encodeURIComponent($("vault-source-select").value),{method:"POST",credentials:"same-origin",body:form});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(data.detail||"Upload nije uspio");
+      status.textContent=data.transcription_error?"Fajl je sačuvan, ali transkripcija nije uspjela: "+data.transcription_error:"Upload i indeksiranje su završeni.";
+      await loadFiles();await openFile(data.path);message("Fajl je dodan u Vault.");
+      if(!data.transcription_error)closeModal("vault-upload-modal");
+    }catch(error){status.textContent=error.message;message(error.message);}
+    finally{submit.disabled=false;}
   }
 
   async function reindex(){
@@ -580,9 +642,18 @@
   $("vault-confirm-modal").addEventListener("click",event=>{if(event.target.id==="vault-confirm-modal")closeModal("vault-confirm-modal");});
   $("vault-save").addEventListener("click",saveFile);
   $("vault-reindex").addEventListener("click",reindex);
-  $("vault-upload-button").addEventListener("click",()=>$("vault-upload-input").click());
-  $("vault-upload-input").addEventListener("change",event=>{
-    const file=event.target.files[0];if(file)uploadFile(file);event.target.value="";
+  $("vault-new-folder").addEventListener("click",()=>{
+    if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
+    $("vault-folder-form").reset();showModal("vault-folder-modal");$("vault-folder-path").focus();
+  });
+  $("vault-folder-form").addEventListener("submit",createFolder);
+  $("vault-upload-button").addEventListener("click",openUploadModal);
+  $("vault-upload-folder").addEventListener("change",event=>{$("vault-upload-new-folder").hidden=event.target.value!=="__new__";});
+  $("vault-upload-form").addEventListener("submit",event=>{
+    event.preventDefault();const file=$("vault-upload-file").files[0];if(!file){message("Odaberi fajl.");return;}
+    const selected=$("vault-upload-folder").value,subfolder=selected==="__new__"?$("vault-upload-new-folder").value.trim():selected;
+    if(selected==="__new__"&&!subfolder){message("Unesi naziv novog podfoldera.");return;}
+    uploadFile(file,subfolder);
   });
   $("vault-manage-sources").hidden=!isAdmin;
   $("vault-manage-sources").addEventListener("click",showSourceModal);
