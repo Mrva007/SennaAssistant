@@ -1,19 +1,21 @@
 import asyncio
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 from core.database import get_db
 
-def _exec_sync(cmd: list, cwd: str):
+def _exec_sync(cmd: list, cwd: str, env: dict | None = None):
     return subprocess.run(
         cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        cwd=cwd
+        cwd=cwd,
+        env=env
     )
 
-async def run_module_action(module: dict, action_id: str, params: dict) -> dict:
+async def run_module_action(module: dict, action_id: str, params: dict, user_info: dict | None = None) -> dict:
     actions = {a["action_id"]: a for a in module.get("actions", [])}
     if action_id not in actions:
         return {"status": "error", "message": f"Nepoznata akcija: {action_id}"}
@@ -34,7 +36,10 @@ async def run_module_action(module: dict, action_id: str, params: dict) -> dict:
     executable = sys.executable if cli_cfg.get("executable") == "python" else cli_cfg.get("executable", sys.executable)
     cmd = [executable, str(script_path)] + args
 
-    proc = await asyncio.to_thread(_exec_sync, cmd, module["_path"])
+    env = os.environ.copy()
+    if user_info:
+        env["SENNA_USER_INFO"] = json.dumps(user_info, ensure_ascii=False)
+    proc = await asyncio.to_thread(_exec_sync, cmd, module["_path"], env)
     out_str = proc.stdout.decode("utf-8", errors="replace").strip()
     err_str = proc.stderr.decode("utf-8", errors="replace").strip()
 
@@ -42,8 +47,14 @@ async def run_module_action(module: dict, action_id: str, params: dict) -> dict:
 
     conn = get_db()
     conn.execute(
-        "INSERT INTO logs (module, action, status, output) VALUES (?, ?, ?, ?)",
-        (module["id"], action_id, status, out_str if status == "ok" else err_str)
+        """INSERT INTO logs (module, action, status, output, username, device)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (
+            module["id"], action_id, status,
+            out_str if status == "ok" else err_str,
+            (user_info or {}).get("username", "system"),
+            (user_info or {}).get("device", "local"),
+        )
     )
     conn.commit()
     conn.close()
