@@ -146,14 +146,16 @@ def cleanup_expired_trash():
             root = Path(source["path"]).expanduser().resolve()
             trash_root = root / ".trash"
             relative = Path(str(row["trash_rel_path"]))
-            candidate = (root / relative).resolve()
+            candidate = root / relative
             try:
-                if relative.is_absolute() or ".." in relative.parts:
+                if relative.is_absolute() or ".." in relative.parts or len(relative.parts) != 2 or relative.parts[0] != ".trash":
                     raise ValueError("Invalid trash path")
-                candidate.relative_to(trash_root.resolve())
                 if trash_root.is_symlink():
                     raise ValueError("Trash root cannot be a symlink")
-                if candidate.exists() and not candidate.is_symlink():
+                candidate.resolve().relative_to(trash_root.resolve())
+                if candidate.is_symlink():
+                    candidate.unlink()
+                elif candidate.exists():
                     shutil.rmtree(candidate) if candidate.is_dir() else candidate.unlink()
             except (OSError, ValueError):
                 pass

@@ -1191,12 +1191,16 @@ def _vault_trash_path(source, trash_rel_path):
     trash_root = root / ".trash"
     if trash_root.is_symlink():
         raise HTTPException(400, "Kanta za smeće ne smije biti simbolički link")
-    target = (root / relative).resolve()
+    candidate = root / relative
+    if len(relative.parts) != 2 or relative.parts[0] != ".trash":
+        raise HTTPException(400, "Putanja Kante nije ispravna")
+    if candidate.is_symlink():
+        raise HTTPException(400, "Stavka Kante ne smije biti simbolički link")
     try:
-        target.relative_to(trash_root.resolve())
+        candidate.resolve().relative_to(trash_root.resolve())
     except ValueError:
         raise HTTPException(400, "Putanja nije unutar Kante za smeće")
-    return root, trash_root, target
+    return root, trash_root, candidate
 
 
 def _vault_trash_item(source, target, item_type, username):
@@ -1210,7 +1214,7 @@ def _vault_trash_item(source, target, item_type, username):
         raise HTTPException(403, "Sistemske stavke nije moguće brisati")
     trash_root = root / ".trash"
     trash_root.mkdir(parents=True, exist_ok=True)
-    safe_name = re.sub(r'[<>:"/\\\\|?*\\x00-\\x1f]', "_", target.name).rstrip(". ") or "item"
+    safe_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", target.name).rstrip(". ") or "item"
     trash_name = f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}_{uuid.uuid4().hex[:8]}_{safe_name}"
     destination = trash_root / trash_name
     conn = get_db()
