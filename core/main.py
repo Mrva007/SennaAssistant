@@ -37,7 +37,10 @@ def startup():
     if default_source_id is not None:
         default_source = vault_service.source_by_id(default_source_id)
         if default_source:
-            vault_service.ensure_templates(default_source)
+            try:
+                vault_service.ensure_templates(default_source)
+            except OSError as exc:
+                print("[SennaAssistant] Vault šabloni trenutno nisu dostupni:", exc)
     print("[SennaAssistant] Učitano modula:", list(MODULES))
 
 
