@@ -110,6 +110,8 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 ## Tehnička pravila projekta
 
 - **Vault editor:** akcije Sačuvaj, Preimenuj i Obriši koriste kompaktna inline SVG icon-only dugmad (36×36 px), sa prevedenim `title` tooltipom i `aria-label`; boje se oslanjaju na zajedničke Dark/Light CSS varijable.
+- **Markdown alatna traka:** prikazuje se pri uređivanju `.md` i `.txt` fajlova; nudi naslove H1–H3, bold/italic, liste, task checkbox, web/Obsidian linkove, kod, citat i horizontalnu liniju. Pregled/Pisanje prikazuje osnovni Markdown render (naslovi, naglašavanje, liste/task checkboxovi, linkovi, kod blokovi i citati); HTML tekst se escape-a, a linkovi su ograničeni na `http(s)` i `mailto`.
+- **Vault prečice:** `Ctrl+S` / `Cmd+S` sprema fajl bez browser Save dijaloga; `Ctrl+B` podebljava, a `Ctrl+I` primjenjuje kurziv.
 
 - **Windows kompatibilnost:** CLI pozivi se izvršavaju kroz `subprocess.run` unutar `asyncio.to_thread`; ovaj obrazac ne uklanjati.
 - **Frontend:** čisti HTML, CSS i Vanilla JavaScript; bez React/Vue/jQuery, vanjskih CDN-ova i vanjskih frontend biblioteka.
