@@ -17,6 +17,7 @@
     <aside class="vault-sidebar">
       <div class="vault-sidebar-head"><strong id="vault-list-title">Fajlovi</strong><div class="vault-tree-tools"><span id="vault-file-count">0</span><button class="vault-tree-tool" id="vault-expand-all" type="button" data-i18n-title="vault.expand_all" title="Raširi sve" aria-label="Raširi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8M12 8v8"/></svg></button><button class="vault-tree-tool" id="vault-collapse-all" type="button" data-i18n-title="vault.collapse_all" title="Skupi sve" aria-label="Skupi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8"/></svg></button><button class="vault-tree-tool" id="vault-new-folder" type="button" title="Novi folder" aria-label="Novi folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v6M9 14h6"/></svg></button></div></div>
       <div id="vault-file-list" class="vault-file-list"><p class="vault-muted">Učitavanje...</p></div>
+      <section class="vault-trash-section"><button id="vault-trash-toggle" class="vault-trash-toggle" type="button"><span>▣ Kanta za smeće</span><strong id="vault-trash-count">0</strong></button><div id="vault-trash-list" class="vault-trash-list" hidden></div></section>
     </aside>
     <main class="vault-document">
       <div class="vault-document-head">
@@ -89,18 +90,29 @@
   </form></div>
   <div id="vault-confirm-modal" class="vault-modal" hidden><div class="vault-modal-card vault-compact-modal">
     <div class="vault-modal-head"><h3>Potvrda</h3><button class="icon-button" type="button" data-close-modal="vault-confirm-modal" aria-label="Zatvori">×</button></div>
-    <p id="vault-confirm-text"></p><div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-confirm-modal">Odustani</button><button class="btn danger" id="vault-confirm-action" type="button">Obriši</button></div>
+    <p id="vault-confirm-text"></p><p id="vault-confirm-warning" class="vault-trash-warning" hidden></p><div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-confirm-modal">Odustani</button><button class="btn danger" id="vault-confirm-action" type="button">Obriši</button></div>
   </div></div>
   <div id="vault-move-modal" class="vault-modal" hidden><form id="vault-move-form" class="vault-modal-card vault-compact-modal">
     <div class="vault-modal-head"><h3 data-i18n="vault.move">Premjesti</h3><button class="icon-button" type="button" data-close-modal="vault-move-modal" aria-label="Zatvori">×</button></div>
     <p id="vault-move-item" class="vault-muted"></p>
-    <label for="vault-move-target" data-i18n="vault.target_folder">Odredišni folder</label><select id="vault-move-target" required></select>
+    <label for="vault-move-target" data-i18n="vault.target_folder">Odredišni folder</label><select id="vault-move-target"></select>
     <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-move-modal">Odustani</button><button class="btn primary" type="submit">Premjesti</button></div>
   </form></div>
   <div id="vault-properties-modal" class="vault-modal" hidden><div class="vault-modal-card vault-compact-modal">
     <div class="vault-modal-head"><h3 data-i18n="vault.properties">Svojstva</h3><button class="icon-button" type="button" data-close-modal="vault-properties-modal" aria-label="Zatvori">×</button></div>
     <dl id="vault-properties-list" class="vault-properties-list"></dl>
     <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-properties-modal">Zatvori</button></div>
+  </div></div>
+  <div id="vault-restore-modal" class="vault-modal" hidden><div class="vault-modal-card vault-compact-modal">
+    <div class="vault-modal-head"><h3>Vrati stavku</h3><button class="icon-button" type="button" data-close-modal="vault-restore-modal" aria-label="Zatvori">×</button></div>
+    <p id="vault-restore-missing" class="vault-muted"></p><button id="vault-restore-create" class="btn primary" type="button">Kreiraj originalnu putanju ponovo</button>
+    <label for="vault-restore-target">Izaberi drugu lokaciju</label><select id="vault-restore-target"></select>
+    <div class="vault-modal-actions"><button id="vault-restore-custom" class="btn" type="button">Vrati na odabranu lokaciju</button></div>
+  </div></div>
+  <div id="vault-trash-properties-modal" class="vault-modal" hidden><div class="vault-modal-card vault-compact-modal">
+    <div class="vault-modal-head"><h3>Svojstva — Kanta</h3><button class="icon-button" type="button" data-close-modal="vault-trash-properties-modal" aria-label="Zatvori">×</button></div>
+    <dl id="vault-trash-properties-list" class="vault-properties-list"></dl>
+    <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-trash-properties-modal">Zatvori</button></div>
   </div></div>
   <div id="vault-context-menu" class="vault-context-menu" hidden></div>
   <div id="vault-toast" class="vault-toast" role="status" aria-live="polite"></div>
@@ -132,7 +144,7 @@
 .vault-layout{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:14px;flex:1;min-height:480px}
 .vault-sidebar,.vault-document{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .vault-sidebar{display:flex;flex-direction:column}.vault-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--border)}.vault-sidebar-head span{font-size:.75rem;color:var(--muted)}
-.vault-file-list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:3px}.vault-file-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-file-item:hover,.vault-file-item.active{background:var(--raised)}.vault-file-item.active{box-shadow:inset 3px 0 var(--accent)}.vault-file-icon{flex:0 0 34px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--raised);font-size:.68rem;color:var(--accent);font-weight:700}.vault-file-label{min-width:0;display:flex;flex-direction:column;gap:3px}.vault-file-label strong{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vault-file-label small{font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vault-file-list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:3px}.vault-trash-section{border-top:1px solid var(--border);padding:8px}.vault-trash-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-trash-toggle:hover{background:var(--raised)}.vault-trash-toggle strong{font-size:.75rem;color:var(--muted);background:var(--raised);border-radius:20px;padding:2px 8px}.vault-trash-list{display:flex;flex-direction:column;gap:3px;padding:4px}.vault-trash-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-radius:7px;color:var(--text);background:transparent;border:0;text-align:left;width:100%}.vault-trash-item:hover{background:var(--raised)}.vault-trash-item small{display:block;color:var(--muted);font-size:.72rem}.vault-trash-warning{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--raised);color:var(--text);margin:10px 0}.vault-file-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-file-item:hover,.vault-file-item.active{background:var(--raised)}.vault-file-item.active{box-shadow:inset 3px 0 var(--accent)}.vault-file-icon{flex:0 0 34px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--raised);font-size:.68rem;color:var(--accent);font-weight:700}.vault-file-label{min-width:0;display:flex;flex-direction:column;gap:3px}.vault-file-label strong{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vault-file-label small{font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vault-tree-tools{display:flex;align-items:center;gap:5px}.vault-tree-tools>span{font-size:.75rem;color:var(--muted);margin-right:3px}
 .vault-tree-tool{display:inline-grid;place-items:center;width:28px;height:28px;padding:4px;border:1px solid var(--border);border-radius:7px;background:var(--raised);color:var(--text);cursor:pointer}.vault-tree-tool:hover{background:var(--panel);border-color:var(--accent)}.vault-tree-tool svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .vault-tree-folder{min-width:0}.vault-tree-folder-head{display:flex;align-items:center;gap:7px;width:100%;min-height:34px;padding:5px 7px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left;cursor:pointer}.vault-tree-folder-head:hover{background:var(--raised)}
@@ -209,7 +221,7 @@
   const accessRestricted = $("vault-source-access").querySelector('option[value="restricted"]');
   if (accessAll) accessAll.textContent = Senna.t("vault.access_all");
   if (accessRestricted) accessRestricted.textContent = Senna.t("vault.access_restricted");
-  const state = {sources:[], files:[], folders:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, moveTarget:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
+  const state = {sources:[], files:[], folders:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, moveTarget:null, trashItems:[], trashContextItem:null, cutTrashId:null, restoreTarget:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
   // Editor icon controls use translated native tooltips and accessible names.
   [["vault-save","vault.save"],["vault-rename","vault.rename"],["vault-delete","vault.delete"],["vault-edit","vault.edit"],["vault-cancel-edit","vault.preview"],["vault-expand-all","vault.expand_all"],["vault-collapse-all","vault.collapse_all"]].forEach(([id,key])=>{
     const label=Senna.t(key);
@@ -228,18 +240,34 @@
   function closeModal(id){ $(id).hidden=true; }
   function basename(path){ return String(path||"").replaceAll("\\","/").split("/").pop(); }
   function isMediaPath(path){return /\.(mp3|wav|m4a|ogg|flac|mp4|mkv|webm)$/i.test(String(path||""));}
-  function showContextMenu(event,item){
-    const menu=$("vault-context-menu");state.contextFile=item;menu.innerHTML="";
-    const actions=[["open","↗","vault.open"],["rename","✎","vault.rename"],["move","⇢","vault.move"],["delete","⌫","vault.delete"],["properties","ⓘ","vault.properties"]];
-    actions.forEach(([action,icon,key])=>{
+  function positionContextMenu(event,actions){
+    const menu=$("vault-context-menu");menu.innerHTML="";
+    actions.forEach(([action,icon,label])=>{
       const button=document.createElement("button");button.type="button";button.dataset.contextAction=action;
       const glyph=document.createElement("span");glyph.className="vault-context-icon";glyph.setAttribute("aria-hidden","true");glyph.textContent=icon;
-      const label=document.createElement("span");label.textContent=Senna.t(key);button.append(glyph,label);menu.appendChild(button);
+      const text=document.createElement("span");text.textContent=label;button.append(glyph,text);menu.appendChild(button);
     });
     menu.hidden=false;
-    const x=Math.min(event.clientX,window.innerWidth-menu.offsetWidth-8);
-    const y=Math.min(event.clientY,window.innerHeight-menu.offsetHeight-8);
+    const x=Math.min(event.clientX,window.innerWidth-menu.offsetWidth-8),y=Math.min(event.clientY,window.innerHeight-menu.offsetHeight-8);
     menu.style.left=Math.max(8,x)+"px";menu.style.top=Math.max(8,y)+"px";
+  }
+  function showContextMenu(event,item){
+    state.contextFile=item;state.trashContextItem=null;
+    const labels={open:Senna.t("vault.open"),rename:Senna.t("vault.rename"),move:Senna.t("vault.move"),delete:Senna.t("vault.delete"),properties:Senna.t("vault.properties")};
+    let actions;
+    if(item.kind==="root"){
+      actions=[["new-folder","＋","New folder"],["new-note","▤","New note"],["upload","↑","Upload file"]];
+      if(state.cutTrashId)actions.push(["paste","⇢","Paste here"]);
+    }else{
+      actions=item.kind==="folder"?[["new-folder","＋","New folder"]]:[];
+      actions.push(["open","↗",labels.open],["rename","✎",labels.rename],["move","⇢",labels.move],["delete","⌫",labels.delete],["properties","ⓘ",labels.properties]);
+      if(item.kind==="folder"&&state.cutTrashId)actions.push(["paste","⇢","Paste here"]);
+    }
+    positionContextMenu(event,actions);
+  }
+  function showTrashContextMenu(event,item){
+    state.contextFile=null;state.trashContextItem=item;
+    positionContextMenu(event,[["restore","↶","Restore"],["cut","✂","Cut"],["trash-delete","⌫","Delete"],["trash-properties","ⓘ","Properties"]]);
   }
 
   async function api(url, options){ return Senna.request(url, options || {}); }
@@ -459,7 +487,7 @@
     const data = await api("/api/vault/files?source_id="+encodeURIComponent(sourceId));
     state.files = data.files || [];
     state.folders = (data.folders || []).map(item=>typeof item==="string"?item:item.path).filter(Boolean);
-    renderFiles(state.files,false);
+    renderFiles(state.files,false);await loadTrash();
   }
 
   async function openFile(path){
@@ -550,17 +578,22 @@
     $("vault-editor").hidden=true;$("vault-md-toolbar").hidden=true;$("vault-preview").hidden=false;$("vault-preview").textContent="Odaberi fajl iz lijevog panela ili pokreni pretragu.";
     ["vault-save","vault-edit","vault-cancel-edit","vault-rename","vault-delete"].forEach(id=>$(id).hidden=true);
   }
-  function askDeleteFolder(path){
-    $("vault-confirm-text").textContent="Trajno obrisati folder „"+path+"“ i sav njegov sadržaj?";
-    state.confirmCallback=async()=>{
-      try{
-        await api("/api/vault/folders?source_id="+encodeURIComponent($("vault-source-select").value)+"&folder_path="+encodeURIComponent(path),{method:"DELETE"});
-        const source=state.sources.find(item=>String(item.id)===String($("vault-source-select").value)),root=String(source?.path||"").replaceAll("\\","/").replace(/\/$/,"");
-        if(state.activeFile&&state.activeFile.path.replaceAll("\\","/").startsWith(root+"/"+path+"/"))clearActiveFile();
-        closeModal("vault-confirm-modal");await loadFiles();message("Folder i njegov sadržaj su obrisani.");
-      }catch(error){message(error.message);}
-    };
-    closeContextMenu();showModal("vault-confirm-modal");
+  async function askDeleteFolder(path){
+    try{
+      const data=await api("/api/vault/properties?source_id="+encodeURIComponent($("vault-source-select").value)+"&item_type=folder&path="+encodeURIComponent(path));
+      const count=(Number(data.file_count)||0)+(Number(data.folder_count)||0);
+      $("vault-confirm-text").textContent="Premjestiti folder „"+path+"“ u Kantu za smeće? Može se vratiti u roku od 30 dana.";
+      const warning=$("vault-confirm-warning");warning.hidden=count===0;warning.textContent=count?("Upozorenje: folder sadrži "+count+" stavki (fajlovi i podfolderi). Sve će biti premješteno u Kantu za smeće."):"";
+      state.confirmCallback=async()=>{
+        try{
+          await api("/api/vault/folders?source_id="+encodeURIComponent($("vault-source-select").value)+"&folder_path="+encodeURIComponent(path),{method:"DELETE"});
+          const source=state.sources.find(item=>String(item.id)===String($("vault-source-select").value)),root=String(source?.path||"").replaceAll("\\","/").replace(/\/$/,"");
+          if(state.activeFile&&state.activeFile.path.replaceAll("\\","/").startsWith(root+"/"+path+"/"))clearActiveFile();
+          closeModal("vault-confirm-modal");await loadFiles();await loadTrash();message("Folder je premješten u Kantu za smeće.");
+        }catch(error){message(error.message);}
+      };
+      closeContextMenu();showModal("vault-confirm-modal");
+    }catch(error){message(error.message);}
   }
   async function newNote(defaultFolder=""){
     if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
@@ -604,7 +637,8 @@
   }
   function askDelete(item,sourceRemoval=false){
     if(!item)return;
-    $("vault-confirm-text").textContent=sourceRemoval?"Ukloniti izvor iz Vaulta? Fajlovi na disku neće biti obrisani.":Senna.t("vault.confirm_delete")+" "+basename(item.path)+"?";
+    $("vault-confirm-warning").hidden=true;
+    $("vault-confirm-text").textContent=sourceRemoval?"Ukloniti izvor iz Vaulta? Fajlovi na disku neće biti obrisani.":"Premjestiti „"+basename(item.path)+"“ u Kantu za smeće? Stavka će se automatski trajno obrisati nakon 30 dana.";
     state.confirmCallback=async()=>{
       try{
         if(sourceRemoval){await api("/api/vault/sources/"+item.id,{method:"DELETE"});closeModal("vault-confirm-modal");await loadSources();await loadAdminSources();message("Izvor je uklonjen.");}
@@ -612,7 +646,7 @@
           await api("/api/vault/file?path="+encodeURIComponent(item.path),{method:"DELETE"});
           const active=state.activeFile&&state.activeFile.path===item.path;
           if(active){state.activeFile=null;state.editMode=false;$("vault-document-name").textContent="Odaberi dokument";$("vault-document-meta").textContent="";$("vault-editor").hidden=true;$("vault-md-toolbar").hidden=true;$("vault-preview").hidden=false;$("vault-preview").textContent="Odaberi fajl iz lijevog panela ili pokreni pretragu.";$("vault-save").hidden=true;$("vault-edit").hidden=true;$("vault-cancel-edit").hidden=true;$("vault-rename").hidden=true;$("vault-delete").hidden=true;}
-          closeModal("vault-confirm-modal");await loadFiles();message("Fajl je trajno obrisan.");
+          closeModal("vault-confirm-modal");await loadFiles();await loadTrash();message("Fajl je premješten u Kantu za smeće.");
         }
       }catch(error){message(error.message);}
     };
@@ -621,7 +655,7 @@
 
   function openMoveModal(item){
     state.moveTarget=item;const select=$("vault-move-target");select.innerHTML="";
-    const rootOption=document.createElement("option");rootOption.value="";rootOption.textContent="/";select.appendChild(rootOption);
+    const rootOption=document.createElement("option");rootOption.value="/";rootOption.textContent="/";select.appendChild(rootOption);
     const blocked=item.kind==="folder"?item.path:"";
     [...new Set(state.folders||[])].sort((a,b)=>a.localeCompare(b)).forEach(folder=>{
       if(blocked&&(folder===blocked||folder.startsWith(blocked+"/")))return;
@@ -659,6 +693,58 @@
     const bytes=Math.max(0,Number(value)||0);if(bytes<1024)return bytes+" B";
     const units=["KB","MB","GB","TB"];let amount=bytes/1024,index=0;while(amount>=1024&&index<units.length-1){amount/=1024;index++;}
     return amount.toFixed(amount>=10?1:2)+" "+units[index];
+  }
+
+
+  async function loadTrash(){
+    const sourceId=$("vault-source-select").value;if(!sourceId)return;
+    try{
+      const data=await api("/api/vault/trash?source_id="+encodeURIComponent(sourceId));state.trashItems=data.items||[];
+      $("vault-trash-count").textContent=String(data.count||0);
+      const list=$("vault-trash-list");list.innerHTML="";
+      if(!state.trashItems.length){const empty=document.createElement("p");empty.className="vault-muted";empty.textContent="Kanta je prazna.";list.appendChild(empty);}
+      state.trashItems.forEach(item=>{
+        const button=document.createElement("button");button.type="button";button.className="vault-trash-item";
+        const title=document.createElement("span");title.textContent=(item.item_type==="folder"?"▰ ":"▤ ")+item.name;
+        const sub=document.createElement("small");sub.textContent=item.remaining_days+" dana preostalo · "+item.original_rel_path;title.appendChild(sub);button.appendChild(title);
+        button.addEventListener("click",()=>showTrashProperties(item));
+        button.addEventListener("contextmenu",event=>{event.preventDefault();showTrashContextMenu(event,item);});list.appendChild(button);
+      });
+    }catch(error){message(error.message);}
+  }
+  async function restoreTrash(item,mode="original",targetFolder=null){
+    try{
+      const payload={trash_id:item.id,mode};if(targetFolder!==null)payload.target_folder=targetFolder;
+      const result=await api("/api/vault/trash/restore",{method:"POST",body:JSON.stringify(payload)});
+      if(result.needs_choice){
+        state.restoreTarget=item;$("vault-restore-missing").textContent="Originalni roditeljski folder „"+result.missing_parent+"“ više ne postoji.";
+        const select=$("vault-restore-target");select.innerHTML="";
+        const root=document.createElement("option");root.value="/";root.textContent="/";select.appendChild(root);
+        (state.folders||[]).forEach(folder=>{const option=document.createElement("option");option.value=folder;option.textContent=folder;select.appendChild(option);});
+        showModal("vault-restore-modal");return;
+      }
+      state.cutTrashId=null;state.restoreTarget=null;closeModal("vault-restore-modal");await loadFiles();await loadTrash();message("Stavka je vraćena iz Kante.");
+    }catch(error){message(error.message);}
+  }
+  async function pasteTrash(targetFolder=""){
+    const item=state.trashItems.find(entry=>Number(entry.id)===Number(state.cutTrashId));
+    if(!item){state.cutTrashId=null;message("Nema označene stavke za Paste.");return;}
+    await restoreTrash(item,"custom",targetFolder);state.cutTrashId=null;
+  }
+  function showTrashProperties(item){
+    const list=$("vault-trash-properties-list");list.innerHTML="";
+    const rows=[["Naziv",item.name],["Tip",item.item_type],["Originalna lokacija",item.original_rel_path],["Obrisao",item.deleted_by],["Datum brisanja",new Date(item.deleted_at.replace(" ","T")+"Z").toLocaleString()],["Preostalo dana",item.remaining_days],["Veličina",formatBytes(item.size_bytes)]];
+    rows.forEach(([label,value])=>{const dt=document.createElement("dt");dt.textContent=label;const dd=document.createElement("dd");dd.textContent=String(value??"—");list.append(dt,dd);});
+    showModal("vault-trash-properties-modal");
+  }
+  function askPermanentTrashDelete(item){
+    $("vault-confirm-warning").hidden=false;$("vault-confirm-warning").textContent="Ova radnja je trajna i ne može se poništiti.";
+    $("vault-confirm-text").textContent="Trajno obrisati „"+item.name+"“ iz Kante za smeće?";
+    state.confirmCallback=async()=>{
+      try{await api("/api/vault/trash/"+encodeURIComponent(item.id),{method:"DELETE"});closeModal("vault-confirm-modal");await loadTrash();message("Stavka je trajno obrisana.");}
+      catch(error){message(error.message);}
+    };
+    showModal("vault-confirm-modal");
   }
 
   async function uploadFile(file,subfolder=""){
@@ -729,7 +815,7 @@
     }catch(error){message(error.message,true);}
   }
 
-  $("vault-source-select").addEventListener("change",()=>{state.openFolders.clear();state.knownFolders.clear();state.activeFile=null;$("vault-rename").hidden=true;$("vault-delete").hidden=true;$("vault-edit").hidden=true;$("vault-cancel-edit").hidden=true;$("vault-save").hidden=true;loadFiles();});
+  $("vault-source-select").addEventListener("change",()=>{state.openFolders.clear();state.knownFolders.clear();state.activeFile=null;state.cutTrashId=null;$("vault-rename").hidden=true;$("vault-delete").hidden=true;$("vault-edit").hidden=true;$("vault-cancel-edit").hidden=true;$("vault-save").hidden=true;loadFiles();});
   $("vault-search-button").addEventListener("click",search);
   $("vault-search").addEventListener("input",()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(search,260);});
   $("vault-search").addEventListener("keydown",event=>{if(event.key==="Enter"){clearTimeout(state.searchTimer);search();}});
@@ -744,8 +830,22 @@
   $("vault-delete").addEventListener("click",()=>askDelete(state.activeFile));
   $("vault-confirm-action").addEventListener("click",()=>{if(state.confirmCallback)state.confirmCallback();});
   $("vault-context-menu").addEventListener("click",event=>{
-    const action=event.target.closest("[data-context-action]");if(!action||!state.contextFile)return;
-    const item=state.contextFile,choice=action.dataset.contextAction;closeContextMenu();
+    const action=event.target.closest("[data-context-action]");if(!action)return;
+    const choice=action.dataset.contextAction;
+    if(state.trashContextItem){
+      const item=state.trashContextItem;state.trashContextItem=null;closeContextMenu();
+      if(choice==="restore")restoreTrash(item);
+      if(choice==="cut"){state.cutTrashId=item.id;message("Stavka je označena. Desnim klikom na folder ili Root izaberi Paste here.");}
+      if(choice==="trash-delete")askPermanentTrashDelete(item);
+      if(choice==="trash-properties")showTrashProperties(item);
+      return;
+    }
+    if(!state.contextFile)return;
+    const item=state.contextFile;closeContextMenu();
+    if(choice==="new-folder"){openFolderModal(item.kind==="folder"?item.path:"");return;}
+    if(choice==="new-note"){newNote("");return;}
+    if(choice==="upload"){openUploadModal("");return;}
+    if(choice==="paste"){pasteTrash(item.kind==="folder"?item.path:"");return;}
     if(choice==="open"){
       if(item.kind==="folder"){state.openFolders.has(item.path)?state.openFolders.delete(item.path):state.openFolders.add(item.path);renderFiles(state.files,false);}
       else openFile(item.path);
@@ -756,7 +856,8 @@
     if(choice==="properties")openProperties(item);
   });
   root.querySelectorAll("[data-close-modal]").forEach(button=>button.addEventListener("click",()=>closeModal(button.dataset.closeModal)));
-  document.addEventListener("click",event=>{if(!$("vault-context-menu").hidden&&!$("vault-context-menu").contains(event.target))closeContextMenu();});
+  $("vault-file-list").addEventListener("contextmenu",event=>{if(event.target.closest(".vault-tree-folder-head,.vault-tree-file"))return;event.preventDefault();showContextMenu(event,{kind:"root",path:""});});
+  document.addEventListener("click",event=>{if(!$("vault-context-menu").hidden&&!$("vault-context-menu").contains(event.target)){closeContextMenu();state.trashContextItem=null;}});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeContextMenu();root.querySelectorAll(".vault-modal").forEach(modal=>modal.hidden=true);}});
   $("vault-confirm-modal").addEventListener("click",event=>{if(event.target.id==="vault-confirm-modal")closeModal("vault-confirm-modal");});
   $("vault-save").addEventListener("click",saveFile);
@@ -765,6 +866,9 @@
   $("vault-folder-form").addEventListener("submit",createFolder);
   $("vault-folder-rename-form").addEventListener("submit",renameFolder);
   $("vault-move-form").addEventListener("submit",moveItem);
+  $("vault-trash-toggle").addEventListener("click",()=>{$("vault-trash-list").hidden=!$("vault-trash-list").hidden;});
+  $("vault-restore-create").addEventListener("click",()=>{if(state.restoreTarget)restoreTrash(state.restoreTarget,"create_original");});
+  $("vault-restore-custom").addEventListener("click",()=>{if(state.restoreTarget)restoreTrash(state.restoreTarget,"custom",$("vault-restore-target").value);});
   $("vault-upload-button").addEventListener("click",openUploadModal);
   $("vault-upload-folder").addEventListener("change",event=>{$("vault-upload-new-folder").hidden=event.target.value!=="__new__";});
   $("vault-upload-form").addEventListener("submit",event=>{
