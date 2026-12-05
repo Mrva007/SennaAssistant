@@ -126,6 +126,7 @@
 @media(max-width:1100px){.vault-toolbar{align-items:flex-start;flex-direction:column}.vault-toolbar-controls{width:100%;justify-content:flex-start;flex-wrap:wrap}.vault-toolbar-controls input[type=search]{flex:1;min-width:180px}}
 @media(max-width:720px){.vault-layout{grid-template-columns:1fr;grid-template-rows:minmax(220px,35vh) minmax(400px,1fr)}.vault-sidebar{min-height:0}.vault-file-list{max-height:30vh}.vault-source-form{grid-template-columns:1fr}.vault-source-form h4,.vault-source-form button{grid-column:auto}.vault-source-admin-row{grid-template-columns:1fr 1fr}.vault-source-admin-row small{grid-column:1/-1}}
 
+.vault-md-toolbar[hidden]{display:none}
 .vault-md-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border);background:var(--panel);flex-wrap:wrap}
 .vault-md-tools{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
 .vault-md-tools button,.vault-md-preview-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:29px;padding:4px 7px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text);font-size:.72rem;font-weight:650;cursor:pointer}
@@ -134,7 +135,7 @@
 .vault-md-tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .vault-md-separator{width:1px;height:19px;margin:0 4px;background:var(--border)}
 .vault-md-preview-toggle{border-color:var(--border);background:var(--raised);white-space:nowrap}
-.vault-preview{font:.92rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere}
+.vault-preview{font:.92rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere}.vault-preview.vault-preview-plain{white-space:pre-wrap}
 .vault-preview h1,.vault-preview h2,.vault-preview h3{margin:1em 0 .45em;line-height:1.25}
 .vault-preview h1{font-size:1.65rem}.vault-preview h2{font-size:1.35rem}.vault-preview h3{font-size:1.12rem}
 .vault-preview p{margin:.55em 0}.vault-preview ul,.vault-preview ol{padding-left:1.6em;margin:.55em 0}
@@ -342,8 +343,8 @@
       const canEdit=!!data.editable,markdownEditable=canEdit&&[".md",".txt"].includes(String(data.ext||"").toLowerCase());
       previewMode=false;toolbar.hidden=!markdownEditable;
       $("vault-md-preview-toggle").textContent="Pregled";$("vault-md-preview-toggle").title="Otvori Pregled";
-      if(canEdit){editor.hidden=false;preview.hidden=true;$("vault-save").hidden=false;editor.value=data.content||"";}
-      else{toolbar.hidden=true;editor.hidden=true;preview.hidden=false;$("vault-save").hidden=true;preview.textContent=data.content||"Nije pronađen tekstualni sadržaj."}
+      if(canEdit){preview.classList.remove("vault-preview-plain");editor.hidden=false;preview.hidden=true;$("vault-save").hidden=false;editor.value=data.content||"";}
+      else{toolbar.hidden=true;preview.classList.add("vault-preview-plain");editor.hidden=true;preview.hidden=false;$("vault-save").hidden=true;preview.textContent=data.content||"Nije pronađen tekstualni sadržaj."}
       renderFiles(state.searchResults || state.files,!!state.searchResults);
       message("");
     }catch(error){ message(error.message); }
