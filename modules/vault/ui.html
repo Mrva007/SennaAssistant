@@ -295,13 +295,13 @@
     flushP();closeList();return out.join("\n");
   }
   function isMediaFile(file){
-    const pathExt=String(file?.path||"").match(/\\.[^.\\/]+$/)?.[0]?.toLowerCase()||"";
+    const pathExt=String(file?.path||"").match(/\.[^./\\]+$/)?.[0]?.toLowerCase()||"";
     const ext=String(file?.ext||pathExt).toLowerCase();
     return [".mp3",".wav",".m4a",".ogg",".flac",".mp4",".mkv",".webm"].includes(ext);
   }
   async function renderMediaPreview(){
     const file=state.activeFile;if(!file)return;
-    const pathExt=String(file.path||"").match(/\\.[^.\\/]+$/)?.[0]?.toLowerCase()||"";
+    const pathExt=String(file.path||"").match(/\.[^./\\]+$/)?.[0]?.toLowerCase()||"";
     const ext=String(file.ext||pathExt).toLowerCase(),isVideo=[".mp4",".mkv",".webm"].includes(ext);
     preview.hidden=false;preview.style.display="block";editor.hidden=true;toolbar.hidden=true;
     preview.innerHTML="";preview.classList.remove("vault-preview-plain");
@@ -398,7 +398,7 @@
     if(searchMode){items.forEach(item=>list.appendChild(fileNode(item)));return;}
     if(!items.length&&!(state.folders||[]).length){list.innerHTML='<p class="vault-muted">Nema fajlova ni podfoldera.</p>';return;}
     const tree={folders:new Map(),files:[]},foundFolders=new Set();
-    const ensureFolder=relative=>{const parts=String(relative||"").replaceAll("\\\\","/").split("/").filter(Boolean);let node=tree;const parent=[];parts.forEach(part=>{parent.push(part);if(!node.folders.has(part))node.folders.set(part,{folders:new Map(),files:[]});node=node.folders.get(part);foundFolders.add(parent.join("/"));});};
+    const ensureFolder=relative=>{const parts=String(relative||"").replaceAll("\\","/").split("/").filter(Boolean);let node=tree;const parent=[];parts.forEach(part=>{parent.push(part);if(!node.folders.has(part))node.folders.set(part,{folders:new Map(),files:[]});node=node.folders.get(part);foundFolders.add(parent.join("/"));});};
     (state.folders||[]).forEach(ensureFolder);
     const source=state.sources.find(item=>String(item.id)===String($("vault-source-select").value));
     items.forEach(item=>{
@@ -439,7 +439,7 @@
   async function openFile(path){
     try{
       const data=await api("/api/vault/file?path="+encodeURIComponent(path));
-      data.ext=String(data.ext||String(path).match(/\\.[^.\\/]+$/)?.[0]||"").toLowerCase();
+      data.ext=String(data.ext||String(path).match(/\.[^./\\]+$/)?.[0]||"").toLowerCase();
       state.activeFile=data;
       $("vault-rename").hidden=false;$("vault-delete").hidden=false;$("vault-document-name").textContent=data.name;$("vault-document-meta").textContent=data.ext.toUpperCase()+" · "+path;
       editor.value=data.content||"";setPreviewMode();renderFiles(state.searchResults||state.files,!!state.searchResults);message("");
@@ -484,7 +484,7 @@
     showModal("vault-upload-modal");
   }
   async function createFolder(event){
-    event.preventDefault();const folderPath=$("vault-folder-path").value.trim().replaceAll("\\\\","/");
+    event.preventDefault();const folderPath=$("vault-folder-path").value.trim().replaceAll("\\","/");
     if(!folderPath){message("Unesi naziv foldera.");return;}
     try{
       await api("/api/vault/folders",{method:"POST",body:JSON.stringify({source_id:Number($("vault-source-select").value),folder_path:folderPath})});
