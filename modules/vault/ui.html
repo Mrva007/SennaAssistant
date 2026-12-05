@@ -21,7 +21,17 @@
     <main class="vault-document">
       <div class="vault-document-head">
         <div><strong id="vault-document-name">Odaberi dokument</strong><small id="vault-document-meta">Pregledač i Markdown editor</small></div>
-        <div class="vault-document-actions"><button class="btn" id="vault-rename" data-i18n="vault.rename" hidden>Preimenuj</button><button class="btn danger" id="vault-delete" data-i18n="vault.delete" hidden>Obriši</button><button class="btn primary" id="vault-save" data-i18n="vault.save" hidden>Sačuvaj</button></div>
+        <div class="vault-document-actions">
+          <button class="vault-icon-btn vault-icon-save" id="vault-save" type="button" title="Sačuvaj" aria-label="Sačuvaj" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg>
+          </button>
+          <button class="vault-icon-btn" id="vault-rename" type="button" title="Preimenuj" aria-label="Preimenuj" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 4 4 4M4 20l4.5-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20Z"/><path d="M13.5 6.5 17.5 10.5"/></svg>
+          </button>
+          <button class="vault-icon-btn vault-icon-delete" id="vault-delete" type="button" title="Obriši" aria-label="Obriši" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>
+          </button>
+        </div>
       </div>
       <textarea id="vault-editor" class="vault-editor" spellcheck="false" placeholder="Odaberi Markdown ili tekstualnu bilješku..." hidden></textarea>
       <pre id="vault-preview" class="vault-preview">Odaberi fajl iz lijevog panela ili pokreni pretragu.</pre>
@@ -80,7 +90,16 @@
 .vault-document{display:flex;flex-direction:column}.vault-document-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border)}.vault-document-head strong{font-size:.9rem}.vault-editor,.vault-preview{flex:1;min-height:420px;width:100%;margin:0;padding:20px;border:0;border-radius:0;resize:vertical;background:var(--input);color:var(--text);font: .9rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow:auto}.vault-editor:focus{outline:2px solid var(--accent);outline-offset:-2px}.vault-preview{border:0}.vault-muted{padding:10px;color:var(--muted);font-size:.84rem}.vault-message{min-height:18px;margin:0;color:var(--muted);font-size:.8rem}
 .vault-modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#0009}.vault-modal-card{width:min(100%,760px);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}.vault-modal-head{display:flex;align-items:center;justify-content:space-between}.vault-modal-head h3{margin:0}.vault-source-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:15px 0;border-bottom:1px solid var(--border)}.vault-source-form h4,.vault-source-form button{grid-column:1/-1}.vault-source-form h4,.vault-existing-sources h4{margin:0 0 5px}.vault-source-form label{margin:0}.vault-source-form input,.vault-source-form select{margin-bottom:5px}.vault-existing-sources{padding-top:15px}.vault-source-admin-row{display:grid;grid-template-columns:minmax(120px,1fr) 150px minmax(140px,1fr) auto auto;gap:7px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}.vault-source-admin-row small{color:var(--muted);overflow-wrap:anywhere}.vault-source-admin-row button{padding:7px 9px}
 
-.vault-document-actions{display:flex;gap:7px;flex-wrap:wrap}
+
+.vault-document-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;flex:0 0 auto;white-space:nowrap}
+.vault-icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--raised);color:var(--text);cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.vault-icon-btn:hover{background:var(--panel);border-color:var(--accent)}
+.vault-icon-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vault-icon-save{background:var(--accent);border-color:var(--accent);color:white}
+.vault-icon-save:hover{background:var(--accent2);border-color:var(--accent2);color:white}
+.vault-icon-delete:hover{color:var(--danger);border-color:var(--danger);background:var(--raised)}
+.vault-document-head>div:first-child{min-width:0;overflow:hidden}.vault-document-head>div:first-child strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 .vault-modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:18px;background:#0009}
 .vault-modal-card{width:min(100%,760px);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}
 .vault-compact-modal{width:min(100%,460px)}.vault-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.vault-modal-head h3{margin:0}
@@ -110,6 +129,11 @@
   if (accessAll) accessAll.textContent = Senna.t("vault.access_all");
   if (accessRestricted) accessRestricted.textContent = Senna.t("vault.access_restricted");
   const state = {sources:[], files:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null};
+  // Editor icon controls use translated native tooltips and accessible names.
+  [["vault-save","vault.save"],["vault-rename","vault.rename"],["vault-delete","vault.delete"]].forEach(([id,key])=>{
+    const label=Senna.t(key);
+    if(label&&label!==key){$(id).title=label;$(id).setAttribute("aria-label",label);}
+  });
   const allowedExt = [".md",".txt",".pdf",".docx",".xlsx"];
   const isAdmin = Senna.user && Senna.user.role === "admin";
   const message = (text, admin=false) => {

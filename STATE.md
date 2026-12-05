@@ -109,6 +109,8 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 
 ## Tehnička pravila projekta
 
+- **Vault editor:** akcije Sačuvaj, Preimenuj i Obriši koriste kompaktna inline SVG icon-only dugmad (36×36 px), sa prevedenim `title` tooltipom i `aria-label`; boje se oslanjaju na zajedničke Dark/Light CSS varijable.
+
 - **Windows kompatibilnost:** CLI pozivi se izvršavaju kroz `subprocess.run` unutar `asyncio.to_thread`; ovaj obrazac ne uklanjati.
 - **Frontend:** čisti HTML, CSS i Vanilla JavaScript; bez React/Vue/jQuery, vanjskih CDN-ova i vanjskih frontend biblioteka.
 - **Bez browser dijaloga:** UI koristi vlastite modalne prozore i toast/status poruke; ne koristiti `window.prompt`, `window.confirm` ni `window.alert`.
