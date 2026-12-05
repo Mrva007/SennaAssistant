@@ -14,7 +14,8 @@
   "nav": {
     "ai_agent": "Assistant IA",
     "system_info": "État du système",
-    "admin": "Administration"
+    "admin": "Administration",
+    "vault": "Vault"
   },
   "top": {
     "voice_idle": "Commandes vocales",
@@ -44,7 +45,9 @@
     "tab_logs": "Journaux système",
     "tab_modules": "Modules",
     "clear_logs": "Effacer les journaux",
-    "reset_password": "Réinitialiser le mot de passe"
+    "reset_password": "Réinitialiser le mot de passe",
+    "col_user": "Utilisateur",
+    "col_device": "Appareil"
   },
   "password_change": {
     "title": "Changement de mot de passe obligatoire",
@@ -64,5 +67,16 @@
     "confirm_password": "Confirmer le nouveau mot de passe",
     "passwords_mismatch": "La confirmation du mot de passe ne correspond pas.",
     "same_password_error": "Le nouveau mot de passe doit être différent de l’ancien."
+  },
+  "vault": {
+    "title": "Vault",
+    "search_placeholder": "Rechercher dans toutes les sources autorisées...",
+    "new_note": "Nouvelle note",
+    "upload": "Importer un fichier",
+    "reindex": "Réindexer",
+    "manage_sources": "Gérer les sources",
+    "save": "Enregistrer",
+    "access_all": "Tous les utilisateurs autorisés à Vault",
+    "access_restricted": "Utilisateurs sélectionnés"
   }
 }
