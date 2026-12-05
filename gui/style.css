@@ -84,3 +84,5 @@
   .admin-panel-toolbar{align-items:flex-start;flex-direction:column}
   .admin-log-filters{flex-direction:column;gap:4px}
 }
+
+.admin-log-table{min-width:1020px}
