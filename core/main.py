@@ -1009,12 +1009,15 @@ def vault_delete_trash_item(trash_id: int, user: dict = Depends(require_active_u
     source = next((item for item in sources if item["id"] == entry["source_id"]), None)
     if not source:
         conn.close(); raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
-    _root, _trash_root, target = _vault_trash_path(source, entry["trash_rel_path"])
     try:
+        _root, _trash_root, target = _vault_trash_path(source, entry["trash_rel_path"])
         if target.exists() and not target.is_symlink():
             shutil.rmtree(target) if target.is_dir() else target.unlink()
         conn.execute("DELETE FROM vault_trash WHERE id=?", (trash_id,)); conn.commit()
         return {"status": "ok", "trash_id": trash_id}
+    except HTTPException:
+        conn.rollback()
+        raise
     except (OSError, ValueError) as exc:
         conn.rollback(); raise HTTPException(400, f"Trajno brisanje nije uspjelo: {exc}")
     finally:
