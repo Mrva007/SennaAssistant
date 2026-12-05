@@ -4,6 +4,7 @@
     <div class="vault-toolbar-controls">
       <select id="vault-source-select" aria-label="Vault izvor"></select>
       <input id="vault-search" type="search" data-i18n-placeholder="vault.search_placeholder" placeholder="Pretraži sve dozvoljene izvore...">
+      <button class="btn" id="vault-search-button">Pretraži</button>
       <button class="btn" id="vault-new-note" data-i18n="vault.new_note">Nova bilješka</button>
       <button class="btn" id="vault-upload-button" data-i18n="vault.upload">Upload fajla</button>
       <input id="vault-upload-input" type="file" accept=".md,.txt,.pdf,.docx,.xlsx" hidden>
@@ -264,6 +265,7 @@
   }
 
   $("vault-source-select").addEventListener("change",loadFiles);
+  $("vault-search-button").addEventListener("click",search);
   $("vault-search").addEventListener("keydown",event=>{if(event.key==="Enter")search();});
   $("vault-new-note").addEventListener("click",newNote);
   $("vault-save").addEventListener("click",saveFile);
