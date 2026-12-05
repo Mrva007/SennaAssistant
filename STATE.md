@@ -86,6 +86,9 @@ Zaštićene rute koriste aktivnu sesiju (`require_active_user`), a administrativ
 | DELETE | `/api/vault/sources/{source_id}` | Uklanjanje izvora iz baze; admin, fajlovi ostaju |
 | POST | `/api/vault/reindex` | Indeksiranje dozvoljenih izvora |
 | GET | `/api/vault/files` | Lista indeksiranih fajlova i svih vidljivih podfoldera, uključujući prazne |
+| GET | `/api/vault/trash` | Pregled Kante po izvoru, sa preostalim danima i veličinom |
+| POST | `/api/vault/trash/restore` | Vraćanje na originalnu ili izabranu lokaciju; može ponovo kreirati nedostajući originalni folder |
+| DELETE | `/api/vault/trash/{trash_id}` | Trajno brisanje odabrane stavke iz Kante za smeće |
 | GET | `/api/vault/search` | FTS5 pretraga dozvoljenih izvora |
 | GET | `/api/vault/file` | Čitanje dokumenta |
 | POST | `/api/vault/file` | Kreiranje/čuvanje Markdown ili TXT fajla |

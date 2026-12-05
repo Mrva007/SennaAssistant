@@ -976,6 +976,8 @@ def vault_restore_trash(payload: dict, user: dict = Depends(require_active_user)
     else:
         raw_target = str(payload.get("target_folder", "") or "").strip().replace("\\", "/")
         target_relative = "" if raw_target in ("", "/") else _vault_relative_folder(raw_target)
+        if target_relative == "_templates" or target_relative.startswith("_templates/") or target_relative == ".trash" or target_relative.startswith(".trash/"):
+            raise HTTPException(403, "Sistemski folder nije dozvoljena lokacija za vraćanje")
         _root, destination_dir = _vault_folder_target(source, target_relative)
         if not destination_dir.is_dir(): raise HTTPException(404, "Odredišni folder nije pronađen")
     destination = destination_dir / entry["name"]

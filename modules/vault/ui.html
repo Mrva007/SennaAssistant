@@ -729,7 +729,7 @@
   async function pasteTrash(targetFolder=""){
     const item=state.trashItems.find(entry=>Number(entry.id)===Number(state.cutTrashId));
     if(!item){state.cutTrashId=null;message("Nema označene stavke za Paste.");return;}
-    await restoreTrash(item,"custom",targetFolder);state.cutTrashId=null;
+    await restoreTrash(item,"custom",targetFolder);
   }
   function showTrashProperties(item){
     const list=$("vault-trash-properties-list");list.innerHTML="";
