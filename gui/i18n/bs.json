@@ -14,7 +14,8 @@
   "nav": {
     "ai_agent": "AI Asistent",
     "system_info": "Status Sistema",
-    "admin": "Administracija"
+    "admin": "Administracija",
+    "vault": "Vault"
   },
   "top": {
     "voice_idle": "Glasovne komande",
@@ -44,7 +45,9 @@
     "tab_logs": "Sistemski logovi",
     "tab_modules": "Moduli",
     "clear_logs": "Očisti logove",
-    "reset_password": "Reset lozinke"
+    "reset_password": "Reset lozinke",
+    "col_user": "Korisnik",
+    "col_device": "Uređaj"
   },
   "password_change": {
     "title": "Obavezna promjena lozinke",
@@ -64,5 +67,16 @@
     "confirm_password": "Potvrdi novu lozinku",
     "passwords_mismatch": "Potvrda lozinke se ne podudara.",
     "same_password_error": "Nova lozinka mora biti drugačija od stare."
+  },
+  "vault": {
+    "title": "Vault",
+    "search_placeholder": "Pretraži sve dozvoljene izvore...",
+    "new_note": "Nova bilješka",
+    "upload": "Upload fajla",
+    "reindex": "Indeksiraj",
+    "manage_sources": "Upravljanje izvorima",
+    "save": "Sačuvaj",
+    "access_all": "Svi korisnici sa Vault dozvolom",
+    "access_restricted": "Odabrani korisnici"
   }
 }
