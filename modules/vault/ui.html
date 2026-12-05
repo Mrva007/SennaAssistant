@@ -33,8 +33,23 @@
           </button>
         </div>
       </div>
+      <div id="vault-md-toolbar" class="vault-md-toolbar" role="toolbar" aria-label="Markdown alatna traka" hidden>
+        <div class="vault-md-tools">
+          <button type="button" data-md-action="h1" title="Naslov 1">H1</button><button type="button" data-md-action="h2" title="Naslov 2">H2</button><button type="button" data-md-action="h3" title="Naslov 3">H3</button><span class="vault-md-separator"></span>
+          <button type="button" data-md-action="bold" title="Podebljano (Ctrl+B)" aria-label="Podebljano"><svg viewBox="0 0 24 24"><path d="M7 5h6a4 4 0 0 1 0 8H7zM7 13h7a4 4 0 0 1 0 8H7z"/></svg></button>
+          <button type="button" data-md-action="italic" title="Kurziv (Ctrl+I)" aria-label="Kurziv"><svg viewBox="0 0 24 24"><path d="M14 4h6M4 20h6M15 4 9 20"/></svg></button><span class="vault-md-separator"></span>
+          <button type="button" data-md-action="ul" title="Lista sa tačkama"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+          <button type="button" data-md-action="ol" title="Numerisana lista"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 5h2v3M4 11h2l-2 2h2M4 17h2v2H4"/></svg></button>
+          <button type="button" data-md-action="task" title="Task / Checkbox"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="m4.5 7 1.5 1.5L9 5.5M12 7h9M3 17h6M12 17h9"/></svg></button><span class="vault-md-separator"></span>
+          <button type="button" data-md-action="link" title="Web link"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg></button>
+          <button type="button" data-md-action="wikilink" title="Obsidian interni link"><svg viewBox="0 0 24 24"><path d="M4 5h6l2 2h8v12H4zM8 11h8M8 15h5"/></svg></button>
+          <button type="button" data-md-action="code" title="Blok / inline kod"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg></button>
+          <button type="button" data-md-action="quote" title="Citat"><svg viewBox="0 0 24 24"><path d="M4 11h6v7H3v-6c0-4 2-6 6-7M15 11h6v7h-7v-6c0-4 2-6 6-7"/></svg></button>
+          <button type="button" data-md-action="hr" title="Horizontalna linija"><svg viewBox="0 0 24 24"><path d="M3 12h18"/></svg></button>
+        </div><button type="button" id="vault-md-preview-toggle" class="vault-md-preview-toggle" title="Prebaci Pisanje / Pregled">Pregled</button>
+      </div>
       <textarea id="vault-editor" class="vault-editor" spellcheck="false" placeholder="Odaberi Markdown ili tekstualnu bilješku..." hidden></textarea>
-      <pre id="vault-preview" class="vault-preview">Odaberi fajl iz lijevog panela ili pokreni pretragu.</pre>
+      <div id="vault-preview" class="vault-preview">Odaberi fajl iz lijevog panela ili pokreni pretragu.</div>
     </main>
   </div>
   <p id="vault-message" class="vault-message" role="status"></p>
@@ -110,6 +125,25 @@
 
 @media(max-width:1100px){.vault-toolbar{align-items:flex-start;flex-direction:column}.vault-toolbar-controls{width:100%;justify-content:flex-start;flex-wrap:wrap}.vault-toolbar-controls input[type=search]{flex:1;min-width:180px}}
 @media(max-width:720px){.vault-layout{grid-template-columns:1fr;grid-template-rows:minmax(220px,35vh) minmax(400px,1fr)}.vault-sidebar{min-height:0}.vault-file-list{max-height:30vh}.vault-source-form{grid-template-columns:1fr}.vault-source-form h4,.vault-source-form button{grid-column:auto}.vault-source-admin-row{grid-template-columns:1fr 1fr}.vault-source-admin-row small{grid-column:1/-1}}
+
+.vault-md-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border);background:var(--panel);flex-wrap:wrap}
+.vault-md-tools{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.vault-md-tools button,.vault-md-preview-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:29px;padding:4px 7px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text);font-size:.72rem;font-weight:650;cursor:pointer}
+.vault-md-tools button:hover,.vault-md-preview-toggle:hover{background:var(--raised);border-color:var(--border)}
+.vault-md-tools button:focus-visible,.vault-md-preview-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.vault-md-tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vault-md-separator{width:1px;height:19px;margin:0 4px;background:var(--border)}
+.vault-md-preview-toggle{border-color:var(--border);background:var(--raised);white-space:nowrap}
+.vault-preview{font:.92rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere}
+.vault-preview h1,.vault-preview h2,.vault-preview h3{margin:1em 0 .45em;line-height:1.25}
+.vault-preview h1{font-size:1.65rem}.vault-preview h2{font-size:1.35rem}.vault-preview h3{font-size:1.12rem}
+.vault-preview p{margin:.55em 0}.vault-preview ul,.vault-preview ol{padding-left:1.6em;margin:.55em 0}
+.vault-preview blockquote{margin:.8em 0;padding:.2em 1em;border-left:3px solid var(--accent);color:var(--muted);background:var(--raised)}
+.vault-preview pre{padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--raised);overflow:auto}
+.vault-preview code{padding:.1em .3em;border-radius:4px;background:var(--raised);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.vault-preview pre code{padding:0;background:transparent}.vault-preview a{color:var(--accent);text-decoration:underline}
+.vault-preview hr{border:0;border-top:1px solid var(--border);margin:1.2em 0}.vault-preview input[type=checkbox]{accent-color:var(--accent);margin-right:.45em}
+
 </style>
 
 <script>
@@ -156,6 +190,94 @@
   async function api(url, options){ return Senna.request(url, options || {}); }
   function fileIcon(ext){ return ({".md":"MD",".txt":"TXT",".pdf":"PDF",".docx":"DOC",".xlsx":"XLS"})[ext] || "FILE"; }
   function escapeText(value){ return String(value == null ? "" : value); }
+
+
+  const editor=$("vault-editor"),toolbar=$("vault-md-toolbar"),preview=$("vault-preview");
+  let previewMode=false;
+  function wrapSelection(before,after=before,placeholder="tekst"){
+    const start=editor.selectionStart,end=editor.selectionEnd,selected=editor.value.slice(start,end)||placeholder;
+    editor.setRangeText(before+selected+after,start,end,"select");
+    editor.setSelectionRange(start+before.length,start+before.length+selected.length);editor.focus();
+  }
+  function prefixCurrentLine(prefix){
+    const value=editor.value,start=editor.selectionStart,lineStart=value.lastIndexOf("\n",start-1)+1;
+    let end=value.indexOf("\n",start);if(end<0)end=value.length;
+    const line=value.slice(lineStart,end).replace(/^(?:#{1,3} |[-*+] |\d+\. |[-*+] \[[ xX]\] )+/,"");
+    const result=prefix+line;editor.setRangeText(result,lineStart,end,"select");editor.setSelectionRange(lineStart+result.length,lineStart+result.length);editor.focus();
+  }
+  function prefixSelectedLines(prefix){
+    const value=editor.value,start=editor.selectionStart,end=editor.selectionEnd,lineStart=value.lastIndexOf("\n",start-1)+1;
+    let lineEnd=value.indexOf("\n",end);if(lineEnd<0)lineEnd=value.length;
+    const result=value.slice(lineStart,lineEnd).split("\n").map(line=>prefix+line.replace(/^(?:[-*+] |\d+\. |[-*+] \[[ xX]\] )/,"")).join("\n");
+    editor.setRangeText(result,lineStart,lineEnd,"select");editor.focus();
+  }
+  function applyMarkdown(action){
+    if(/^h[123]$/.test(action)){prefixCurrentLine("#".repeat(Number(action[1]))+" ");return;}
+    if(action==="bold"){wrapSelection("**","**");return;}
+    if(action==="italic"){wrapSelection("*","*");return;}
+    if(action==="ul"){prefixSelectedLines("- ");return;}
+    if(action==="ol"){prefixSelectedLines("1. ");return;}
+    if(action==="task"){prefixSelectedLines("- [ ] ");return;}
+    if(action==="wikilink"){wrapSelection("[[","]]","Naziv bilješke");return;}
+    if(action==="link"){
+      const start=editor.selectionStart,end=editor.selectionEnd,label=editor.value.slice(start,end)||"naziv",value="["+label+"](https://)";
+      editor.setRangeText(value,start,end,"select");editor.setSelectionRange(start+label.length+3,start+label.length+11);editor.focus();return;
+    }
+    if(action==="code"){
+      const start=editor.selectionStart,end=editor.selectionEnd,selected=editor.value.slice(start,end)||"kod",multi=selected.includes("\n");
+      const before=multi?"\n```\n":"`",after=multi?"\n```":"`";
+      editor.setRangeText(before+selected+after,start,end,"select");editor.setSelectionRange(start+before.length,start+before.length+selected.length);editor.focus();return;
+    }
+    if(action==="quote"){prefixSelectedLines("> ");return;}
+    if(action==="hr"){const pos=editor.selectionStart,prefix=pos>0&&editor.value[pos-1]!=="\n"?"\n":"";editor.setRangeText(prefix+"---\n",pos,pos,"end");editor.focus();}
+  }
+  function escapeHtml(value){return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+  function inlineMarkdown(value){
+    let text=escapeHtml(value);
+    text=text.replace(/`([^`\n]+)`/g,"<code>$1</code>");
+    text=text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    text=text.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+    text=text.replace(/\*([^*\n]+)\*/g,"<em>$1</em>");
+    return text;
+  }
+  function renderMarkdown(source){
+    const lines=String(source||"").replace(/\r\n?/g,"\n").split("\n"),out=[];
+    let paragraph=[],list=null,inCode=false,code=[];
+    const flushP=()=>{if(paragraph.length){out.push("<p>"+paragraph.map(inlineMarkdown).join("<br>")+"</p>");paragraph=[];}};
+    const closeList=()=>{if(list){out.push("</"+list+">");list=null;}};
+    for(const line of lines){
+      if(/^\s*```/.test(line)){flushP();closeList();if(inCode){out.push("<pre><code>"+escapeHtml(code.join("\n"))+"</code></pre>");code=[];inCode=false;}else inCode=true;continue;}
+      if(inCode){code.push(line);continue;}
+      if(!line.trim()){flushP();closeList();continue;}
+      let m=line.match(/^(#{1,3})\s+(.+)$/);
+      if(m){flushP();closeList();const n=m[1].length;out.push("<h"+n+">"+inlineMarkdown(m[2])+"</h"+n+">");continue;}
+      if(/^\s*---+\s*$/.test(line)){flushP();closeList();out.push("<hr>");continue;}
+      m=line.match(/^>\s?(.*)$/);if(m){flushP();closeList();out.push("<blockquote><p>"+inlineMarkdown(m[1])+"</p></blockquote>");continue;}
+      m=line.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/);
+      if(m){flushP();if(list!=="ul"){closeList();out.push("<ul>");list="ul";}out.push('<li><input type="checkbox" disabled '+(m[1].toLowerCase()==="x"?"checked":"")+">"+inlineMarkdown(m[2])+"</li>");continue;}
+      m=line.match(/^\s*[-*+]\s+(.*)$/);
+      if(m){flushP();if(list!=="ul"){closeList();out.push("<ul>");list="ul";}out.push("<li>"+inlineMarkdown(m[1])+"</li>");continue;}
+      m=line.match(/^\s*\d+\.\s+(.*)$/);
+      if(m){flushP();if(list!=="ol"){closeList();out.push("<ol>");list="ol";}out.push("<li>"+inlineMarkdown(m[1])+"</li>");continue;}
+      closeList();paragraph.push(line);
+    }
+    if(inCode)out.push("<pre><code>"+escapeHtml(code.join("\n"))+"</code></pre>");
+    flushP();closeList();return out.join("\n");
+  }
+  function togglePreview(){
+    if(!state.activeFile||![".md",".txt"].includes(String(state.activeFile.ext||"").toLowerCase()))return;
+    previewMode=!previewMode;
+    if(previewMode){preview.innerHTML=renderMarkdown(editor.value);editor.hidden=true;preview.hidden=false;$("vault-md-preview-toggle").textContent="Pisanje";$("vault-md-preview-toggle").title="Vrati se na Pisanje";}
+    else{preview.hidden=true;editor.hidden=false;$("vault-md-preview-toggle").textContent="Pregled";$("vault-md-preview-toggle").title="Otvori Pregled";editor.focus();}
+  }
+  toolbar.addEventListener("click",event=>{const button=event.target.closest("[data-md-action]");if(button)applyMarkdown(button.dataset.mdAction);});
+  $("vault-md-preview-toggle").addEventListener("click",togglePreview);
+  editor.addEventListener("keydown",event=>{
+    const key=event.key.toLowerCase(),modifier=event.ctrlKey||event.metaKey;
+    if(modifier&&key==="s"){event.preventDefault();saveFile();return;}
+    if(modifier&&key==="b"){event.preventDefault();applyMarkdown("bold");return;}
+    if(modifier&&key==="i"){event.preventDefault();applyMarkdown("italic");}
+  });
 
   async function loadSources(){
     const data = await api("/api/vault/sources");
@@ -217,13 +339,11 @@
       $("vault-rename").hidden=false; $("vault-delete").hidden=false;
       $("vault-document-name").textContent = data.name;
       $("vault-document-meta").textContent = data.ext.toUpperCase()+" · "+path;
-      if(data.editable){
-        $("vault-editor").hidden = false; $("vault-preview").hidden = true; $("vault-save").hidden = false;
-        $("vault-editor").value = data.content || "";
-      }else{
-        $("vault-editor").hidden = true; $("vault-preview").hidden = false; $("vault-save").hidden = true;
-        $("vault-preview").textContent = data.content || "Nije pronađen tekstualni sadržaj.";
-      }
+      const canEdit=!!data.editable,markdownEditable=canEdit&&[".md",".txt"].includes(String(data.ext||"").toLowerCase());
+      previewMode=false;toolbar.hidden=!markdownEditable;
+      $("vault-md-preview-toggle").textContent="Pregled";$("vault-md-preview-toggle").title="Otvori Pregled";
+      if(canEdit){editor.hidden=false;preview.hidden=true;$("vault-save").hidden=false;editor.value=data.content||"";}
+      else{toolbar.hidden=true;editor.hidden=true;preview.hidden=false;$("vault-save").hidden=true;preview.textContent=data.content||"Nije pronađen tekstualni sadržaj."}
       renderFiles(state.searchResults || state.files,!!state.searchResults);
       message("");
     }catch(error){ message(error.message); }
@@ -311,7 +431,7 @@
         else{
           await api("/api/vault/file?path="+encodeURIComponent(item.path),{method:"DELETE"});
           const active=state.activeFile&&state.activeFile.path===item.path;
-          if(active){state.activeFile=null;$("vault-document-name").textContent="Odaberi dokument";$("vault-document-meta").textContent="";$("vault-editor").hidden=true;$("vault-preview").hidden=false;$("vault-preview").textContent="Odaberi fajl iz lijevog panela ili pokreni pretragu.";$("vault-save").hidden=true;$("vault-rename").hidden=true;$("vault-delete").hidden=true;}
+          if(active){state.activeFile=null;$("vault-document-name").textContent="Odaberi dokument";$("vault-document-meta").textContent="";$("vault-editor").hidden=true;$("vault-md-toolbar").hidden=true;$("vault-preview").hidden=false;$("vault-preview").textContent="Odaberi fajl iz lijevog panela ili pokreni pretragu.";$("vault-save").hidden=true;$("vault-rename").hidden=true;$("vault-delete").hidden=true;}
           closeModal("vault-confirm-modal");await loadFiles();message("Fajl je trajno obrisan.");
         }
       }catch(error){message(error.message);}
