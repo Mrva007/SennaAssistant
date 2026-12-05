@@ -64,7 +64,20 @@
 
 <script>
 (function(){
+  const root = document.querySelector(".vault-app");
   const $ = id => document.getElementById(id);
+  root.querySelectorAll("[data-i18n]").forEach(element => {
+    const value = Senna.t(element.dataset.i18n);
+    if (value && value !== element.dataset.i18n) element.textContent = value;
+  });
+  root.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+    const value = Senna.t(element.dataset.i18nPlaceholder);
+    if (value && value !== element.dataset.i18nPlaceholder) element.placeholder = value;
+  });
+  const accessAll = $("vault-source-access").querySelector('option[value="all"]');
+  const accessRestricted = $("vault-source-access").querySelector('option[value="restricted"]');
+  if (accessAll) accessAll.textContent = Senna.t("vault.access_all");
+  if (accessRestricted) accessRestricted.textContent = Senna.t("vault.access_restricted");
   const state = {sources:[], files:[], activeFile:null, searchResults:null, adminUsers:[]};
   const allowedExt = [".md",".txt",".pdf",".docx",".xlsx"];
   const isAdmin = Senna.user && Senna.user.role === "admin";
