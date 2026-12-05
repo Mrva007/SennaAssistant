@@ -87,6 +87,15 @@
     "edit": "Uredi",
     "preview": "Pregled",
     "expand_all": "Raširi sve",
-    "collapse_all": "Skupi sve"
+    "collapse_all": "Skupi sve",
+    "audio": "Audio",
+    "video": "Video",
+    "transcript": "Transkript",
+    "copy_transcript": "Kopiraj transkript",
+    "transcribe": "Ponovi transkripciju",
+    "transcribing": "Transkripcija je u toku…",
+    "transcript_unavailable": "Transkript još nije dostupan.",
+    "transcription_done": "Transkripcija je završena.",
+    "copy_failed": "Kopiranje nije dostupno u ovom pregledniku."
   }
 }

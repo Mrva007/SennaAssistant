@@ -1,4 +1,6 @@
+import asyncio
 import json
+import mimetypes
 import sqlite3
 from pathlib import Path
 from email import policy
@@ -642,6 +644,10 @@ def vault_read_file(path: str, user: dict = Depends(require_active_user)):
     try:
         if target.suffix.lower() in (".md", ".txt"):
             content = target.read_text(encoding="utf-8", errors="replace")
+        elif target.suffix.lower() in vault_service.MEDIA_EXTENSIONS:
+            content = vault_service.indexed_content(str(target))
+            if content is None:
+                content = "[Transkript još nije dostupan. Pokrenite transkripciju.]"
         else:
             content = vault_service.indexed_content(str(target))
             if content is None:
@@ -652,6 +658,34 @@ def vault_read_file(path: str, user: dict = Depends(require_active_user)):
             "editable": target.suffix.lower() in (".md", ".txt"),
         }
     except (OSError, ValueError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/api/vault/media")
+def vault_media(path: str, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source, target = _vault_source_for_path(path, sources)
+    if target.suffix.lower() not in vault_service.MEDIA_EXTENSIONS:
+        raise HTTPException(400, "Podržani su samo audio/video fajlovi")
+    media_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+    return FileResponse(target, media_type=media_type)
+
+
+@app.post("/api/vault/transcribe")
+async def vault_transcribe(payload: dict, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    path_value = str(payload.get("path", "")).strip()
+    if not path_value:
+        raise HTTPException(400, "Putanja fajla je obavezna")
+    source, target = _vault_source_for_path(path_value, sources)
+    if target.suffix.lower() not in vault_service.MEDIA_EXTENSIONS:
+        raise HTTPException(400, "Transkripcija je podržana samo za audio/video fajlove")
+    try:
+        result = await asyncio.to_thread(vault_service.transcribe_file, source["id"], target)
+        if result.get("error"):
+            return {"status": "error", "message": result["error"], "content": result.get("content", "")}
+        return {"status": "ok", "message": "Transkripcija je završena", "content": result.get("content", "")}
+    except (ValueError, OSError) as exc:
         raise HTTPException(400, str(exc))
 
 
@@ -691,10 +725,7 @@ async def vault_upload(request: Request, source_id: int, user: dict = Depends(re
     if len(body) > 50 * 1024 * 1024:
         raise HTTPException(413, "Fajl je veći od 50 MB")
     try:
-        raw = (
-            b"Content-Type: " + content_type.encode("utf-8") +
-            b"\r\nMIME-Version: 1.0\r\n\r\n" + body
-        )
+        raw = (b"Content-Type: " + content_type.encode("utf-8") + b"\r\nMIME-Version: 1.0\r\n\r\n" + body)
         message = BytesParser(policy=policy.default).parsebytes(raw)
         uploaded = None
         for part in message.iter_parts():
@@ -718,16 +749,15 @@ async def vault_upload(request: Request, source_id: int, user: dict = Depends(re
                 counter += 1
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(uploaded[1])
-        conn = get_db()
-        vault_service.index_one(conn, source["id"], target)
-        conn.commit()
-        conn.close()
-        return {"status": "ok", "path": str(target), "name": target.name}
+        index_result = await asyncio.to_thread(vault_service.index_path, source["id"], target)
+        response = {"status": "ok", "path": str(target), "name": target.name}
+        if index_result.get("error"):
+            response["transcription_error"] = index_result["error"]
+        return response
     except HTTPException:
         raise
     except (ValueError, OSError) as exc:
         raise HTTPException(400, str(exc))
-
 
 
 @app.get("/api/vault/templates")

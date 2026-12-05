@@ -91,7 +91,9 @@ Zaštićene rute koriste aktivnu sesiju (`require_active_user`), a administrativ
 | GET | `/api/vault/templates` | Lista Markdown šablona iz `_templates/` |
 | DELETE | `/api/vault/file` | Trajno brisanje fajla i njegovih DB/FTS zapisa |
 | POST | `/api/vault/rename` | Preimenovanje fajla i ažuriranje DB/FTS putanje i naslova |
-| POST | `/api/vault/upload` | Upload podržanih dokumenata (maks. 50 MB) |
+| POST | `/api/vault/upload` | Upload dokumenata i audio/video fajlova (maks. 50 MB); indeksiranje/transkripcija u worker threadu |
+| GET | `/api/vault/media` | Sigurno posluživanje audio/video fajla za HTML5 plejer; aktivni korisnik + ACL izvora |
+| POST | `/api/vault/transcribe` | Ručno pokretanje/ponavljanje transkripcije audio/video fajla; aktivni korisnik + ACL izvora |
 | WebSocket | `/ws` | Povezivanje i echo poruka |
 
 ## Učitani moduli i alati AI Agenta
@@ -103,7 +105,7 @@ Loader učitava omogućene module iz `modules/*/manifest.json`. Korisnik vidi sa
 | `system_info` | Status Sistema | `get_stats` — CPU, RAM, disk i status Ollame |
 | `ai_agent` | Chat UI, izbor modela i slanje poruka | Nema vlastitih manifest akcija |
 | `admin` | Upravljanje korisnicima, logovima i modulima; admin-only | Nema manifest akcija |
-| `vault` | Pretraga, pregled, Markdown/TXT uređivanje, upload, šabloni i izvori | `search`, `read_note`, `list_templates`, `create_note`, `reindex` |
+| `vault` | Pretraga, pregled, Markdown/TXT uređivanje, audio/video plejer, transkripti, upload, šabloni i izvori | `search`, `read_note`, `list_templates`, `create_note`, `reindex`, `transcribe` |
 
 Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo agenta. Administracija je admin-only i nema izložene CLI akcije.
 
@@ -117,6 +119,17 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - Za uređive `.md` i `.txt` dokumente dugme **Uredi** prebacuje u režim izmjena. Textarea i dugme **Sačuvaj** se prikazuju; Markdown alatna traka dostupna je samo za `.md`.
 - **Pregled / otkaži izmjene** odbacuje nespremljene izmjene i vraća read-only prikaz. `Ctrl+S` / `Cmd+S` snima samo u režimu uređivanja; nakon snimanja dokument se ponovo otvara u pregledu.
 - Stablo, kontrole i ikone koriste Vanilla JavaScript, inline SVG i zajedničke Dark/Light CSS varijable bez vanjskih frontend biblioteka.
+
+## Vault — audio/video i lokalna transkripcija (Faza 3B)
+
+- Podržani media formati: audio `.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`; video `.mp4`, `.mkv`, `.webm`. Postojeći dokumentni formati ostaju podržani.
+- Audio/video fajlovi se indeksiraju transkripcijom govora; tekst se čuva u `vault_fts.content`, dok `vault_files` čuva putanju, izvor, mtime i ekstenziju.
+- Indeksiranje koristi mtime keširanje. Ručna CLI/API akcija `transcribe` namjerno zaobilazi keš i ponavlja transkripciju.
+- `faster-whisper` se učitava lazy. Model je `SENNA_WHISPER_MODEL` ili podrazumijevani `small`; automatski detektuje jezik, koristi `beam_size=5` i `vad_filter=True`.
+- CUDA se provjerava preko `ctranslate2.get_cuda_device_count()`: CUDA koristi `device="cuda"` / `compute_type="float16"`; CPU fallback koristi `device="cpu"` / `compute_type="int8"`.
+- Segmenti transkripta se čuvaju sa vremenskim oznakama `[MM:SS]`. Nedostajuća biblioteka ili greška na pojedinačnom fajlu upisuje jasnu poruku u FTS sadržaj i server log; ostali fajlovi nastavljaju indeksiranje.
+- Vault GUI prikazuje oznake AUD/VID u stablu, HTML5 audio/video kontrole, transkript i kontrole za kopiranje i ponovnu transkripciju. Media fajl se servira kroz ACL-zaštićenu `/api/vault/media` rutu.
+- CLI akcija `vault__transcribe(file_path)` dostupna je AI Agentu; `POST /api/vault/transcribe` koristi `asyncio.to_thread` da ne blokira event loop.
 
 ## Tehnička pravila projekta
 
@@ -136,6 +149,6 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 
 ## Trenutne funkcionalne granice
 
-- Podržani formati: `.md`, `.txt`, `.pdf`, `.docx`, `.xlsx`; uređivanje je omogućeno za Markdown i TXT.
+- Podržani formati: `.md`, `.txt`, `.pdf`, `.docx`, `.xlsx`, `.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`, `.mp4`, `.mkv`, `.webm`; uređivanje je omogućeno za Markdown i TXT, a audio/video imaju lokalnu transkripciju i HTML5 plejer.
 - AI Agent koristi lokalni Ollama servis; dostupni modeli zavise od lokalne instalacije.
 - `data/core.db` i sadržaj Vault foldera su runtime podaci, ne izvorni fajlovi aplikacije.

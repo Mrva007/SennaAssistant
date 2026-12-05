@@ -87,6 +87,15 @@
     "edit": "Edit",
     "preview": "Preview",
     "expand_all": "Expand all",
-    "collapse_all": "Collapse all"
+    "collapse_all": "Collapse all",
+    "audio": "Audio",
+    "video": "Video",
+    "transcript": "Transcript",
+    "copy_transcript": "Copy transcript",
+    "transcribe": "Transcribe again",
+    "transcribing": "Transcription in progress…",
+    "transcript_unavailable": "Transcript is not available yet.",
+    "transcription_done": "Transcription completed.",
+    "copy_failed": "Clipboard is unavailable in this browser."
   }
 }

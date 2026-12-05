@@ -93,6 +93,22 @@
         "reindex"
       ],
       "parameters": {}
+    },
+    {
+      "action_id": "transcribe",
+      "description": "Pokreni ili ponovi lokalnu transkripciju audio/video fajla u dozvoljenom Vault izvoru.",
+      "expose_to_agent": true,
+      "cli_args_template": [
+        "transcribe",
+        "{file_path}"
+      ],
+      "parameters": {
+        "file_path": {
+          "type": "string",
+          "required": true,
+          "description": "Puna putanja do audio/video fajla iz Vault izvora"
+        }
+      }
     }
   ]
 }

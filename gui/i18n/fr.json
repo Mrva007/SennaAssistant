@@ -87,6 +87,15 @@
     "edit": "Modifier",
     "preview": "Aperçu",
     "expand_all": "Tout développer",
-    "collapse_all": "Tout réduire"
+    "collapse_all": "Tout réduire",
+    "audio": "Audio",
+    "video": "Vidéo",
+    "transcript": "Transcription",
+    "copy_transcript": "Copier la transcription",
+    "transcribe": "Relancer la transcription",
+    "transcribing": "Transcription en cours…",
+    "transcript_unavailable": "La transcription n’est pas encore disponible.",
+    "transcription_done": "Transcription terminée.",
+    "copy_failed": "Le presse-papiers n’est pas disponible dans ce navigateur."
   }
 }

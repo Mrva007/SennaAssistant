@@ -1,11 +1,18 @@
 import json
 import re
 import sqlite3
+import os
+import threading
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DB_PATH = BASE_DIR / "data" / "core.db"
-SUPPORTED = {".md", ".txt", ".pdf", ".docx", ".xlsx"}
+AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
+VIDEO_EXTENSIONS = {".mp4", ".mkv", ".webm"}
+MEDIA_EXTENSIONS = AUDIO_EXTENSIONS | VIDEO_EXTENSIONS
+SUPPORTED = {".md", ".txt", ".pdf", ".docx", ".xlsx"} | MEDIA_EXTENSIONS
+_WHISPER_MODEL = None
+_WHISPER_MODEL_LOCK = threading.Lock()
 IGNORED_DIRS = {".obsidian", ".git", ".trash"}
 
 
@@ -93,24 +100,87 @@ def extract_text(path):
     raise ValueError("Nepodržan format fajla")
 
 
+def _get_whisper_model():
+    global _WHISPER_MODEL
+    if _WHISPER_MODEL is not None:
+        return _WHISPER_MODEL
+    with _WHISPER_MODEL_LOCK:
+        if _WHISPER_MODEL is not None:
+            return _WHISPER_MODEL
+        try:
+            from faster_whisper import WhisperModel
+        except Exception as exc:
+            raise RuntimeError("faster-whisper nije instaliran ili se ne može učitati. Instalirajte requirements.txt pa ponovite transkripciju.") from exc
+        device, compute_type = "cpu", "int8"
+        try:
+            import ctranslate2
+            if ctranslate2.get_cuda_device_count() > 0:
+                device, compute_type = "cuda", "float16"
+        except Exception:
+            pass
+        model_name = os.environ.get("SENNA_WHISPER_MODEL", "small").strip() or "small"
+        try:
+            _WHISPER_MODEL = WhisperModel(model_name, device=device, compute_type=compute_type)
+        except Exception as exc:
+            raise RuntimeError(f"Whisper model '{model_name}' nije moguće pokrenuti na {device}: {exc}") from exc
+    return _WHISPER_MODEL
+
+
+def transcribe_media(path):
+    model = _get_whisper_model()
+    segments, _info = model.transcribe(str(path), beam_size=5, vad_filter=True)
+    transcript = []
+    for segment in segments:
+        text = str(getattr(segment, "text", "") or "").strip()
+        if not text:
+            continue
+        seconds = max(0, int(float(getattr(segment, "start", 0) or 0)))
+        transcript.append(f"[{seconds // 60:02d}:{seconds % 60:02d}] {text}")
+    return "\n".join(transcript) if transcript else "[Transkripcija završena: govor nije detektovan.]"
+
+
+def index_path(source_id, path):
+    conn = connect()
+    try:
+        result = index_one(conn, source_id, Path(path))
+        conn.commit()
+        return result or {"indexed": False, "error": "Fajl nije indeksiran"}
+    finally:
+        conn.close()
+
+
+def transcribe_file(source_id, path):
+    path = Path(path).resolve()
+    if path.suffix.lower() not in MEDIA_EXTENSIONS:
+        raise ValueError("Transkripcija je podržana samo za audio/video fajlove")
+    if not path.is_file():
+        raise FileNotFoundError("Media fajl nije pronađen")
+    return index_path(source_id, path)
+
 def index_one(conn, source_id, path):
     ext = path.suffix.lower()
     if ext not in SUPPORTED or not path.is_file():
         return False
-    content = extract_text(path)
+    error = None
+    if ext in MEDIA_EXTENSIONS:
+        try:
+            content = transcribe_media(path)
+        except Exception as exc:
+            error = str(exc)
+            content = f"[Transkripcija nije uspjela] {error}"
+            print(f"[Vault] Transkripcija nije uspjela za '{path}': {error}")
+    else:
+        content = extract_text(path)
     full_path = str(path.resolve())
     conn.execute("DELETE FROM vault_fts WHERE path=?", (full_path,))
-    conn.execute(
-        "INSERT INTO vault_fts(path,source_id,title,content) VALUES(?,?,?,?)",
-        (full_path, source_id, path.stem, content),
-    )
+    conn.execute("INSERT INTO vault_fts(path,source_id,title,content) VALUES(?,?,?,?)", (full_path, source_id, path.stem, content))
     conn.execute(
         """INSERT INTO vault_files(path,source_id,mtime,ext) VALUES(?,?,?,?)
            ON CONFLICT(path) DO UPDATE SET source_id=excluded.source_id,
            mtime=excluded.mtime,ext=excluded.ext""",
         (full_path, source_id, path.stat().st_mtime, ext),
     )
-    return True
+    return {"indexed": True, "error": error, "content": content}
 
 
 def ensure_templates(source):
@@ -187,8 +257,11 @@ def reindex_source(source_id):
                 if old and old["mtime"] == mtime:
                     continue
                 try:
-                    if index_one(conn, source_id, path):
+                    result = index_one(conn, source_id, path)
+                    if result:
                         indexed += 1
+                        if result.get("error"):
+                            errors.append({"path": str(path), "error": result["error"]})
                 except Exception as exc:
                     errors.append({"path": str(path), "error": str(exc)})
         old_rows = conn.execute(

@@ -60,6 +60,21 @@ def command_read(file_path):
     raise SystemExit(1)
 
 
+def command_transcribe(file_path):
+    for source in accessible_sources():
+        try:
+            path = service.safe_path(source, file_path)
+            if not path.is_file() or path.suffix.lower() not in service.MEDIA_EXTENSIONS:
+                continue
+            result = service.transcribe_file(source["id"], path)
+            ok = not result.get("error")
+            output({"status": "ok" if ok else "error", "path": str(path), "message": result.get("error") or "Transkripcija završena", "content": result.get("content", "")})
+            return ok
+        except (ValueError, OSError):
+            continue
+    output({"status": "error", "message": "Audio/video fajl nije dostupan u dozvoljenim Vault izvorima"})
+    return False
+
 def command_templates():
     templates = []
     for source in accessible_sources():
@@ -104,6 +119,9 @@ def main(argv):
             command_search(argv[1])
         elif action == "read" and len(argv) >= 2:
             command_read(argv[1])
+        elif action == "transcribe" and len(argv) >= 2:
+            if not command_transcribe(argv[1]):
+                return 1
         elif action == "templates":
             command_templates()
         elif action == "create" and len(argv) >= 3:
