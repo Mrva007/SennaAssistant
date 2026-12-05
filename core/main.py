@@ -1,6 +1,8 @@
 import json
 import sqlite3
 from pathlib import Path
+from email import policy
+from email.parser import BytesParser
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Depends, Request, Response
 from fastapi.staticfiles import StaticFiles
@@ -11,6 +13,7 @@ from core.loader import load_modules
 from core.runner import run_module_action
 from core.llm_router import list_ollama_models
 from core.agent import run_agent
+from modules.vault import service as vault_service
 from core.auth import (
     hash_password, verify_password, create_session,
     require_user, require_active_user, require_admin,
@@ -30,6 +33,11 @@ def startup():
     global MODULES
     init_db()
     MODULES = load_modules()
+    default_source_id = vault_service.first_source_id()
+    if default_source_id is not None:
+        default_source = vault_service.source_by_id(default_source_id)
+        if default_source:
+            vault_service.ensure_templates(default_source)
     print("[SennaAssistant] Učitano modula:", list(MODULES))
 
 
@@ -76,6 +84,76 @@ def check_module(mid, user):
         raise HTTPException(status_code=403, detail="Admin required")
     if mid not in allowed_ids(user):
         raise HTTPException(status_code=403, detail="Module access denied")
+
+
+
+
+def extract_device_info(request: Request) -> str:
+    agent = request.headers.get("user-agent", "").lower()
+    if "android" in agent:
+        platform = "Android"
+    elif "iphone" in agent or "ipad" in agent or "ipod" in agent:
+        platform = "iOS"
+    elif "windows" in agent:
+        platform = "Windows"
+    elif "mac os" in agent or "macintosh" in agent:
+        platform = "macOS"
+    elif "linux" in agent:
+        platform = "Linux"
+    else:
+        platform = "Unknown device"
+
+    if "edg/" in agent:
+        browser = "Edge"
+    elif "opr/" in agent or "opera" in agent:
+        browser = "Opera"
+    elif "firefox/" in agent:
+        browser = "Firefox"
+    elif "chrome/" in agent or "crios/" in agent:
+        browser = "Chrome"
+    elif "safari/" in agent:
+        browser = "Safari"
+    else:
+        browser = "Browser"
+
+    host = request.client.host if request.client else "unknown"
+    return f"{platform} / {browser} ({host})"
+
+
+def get_user_vault_sources(user: dict) -> list:
+    return vault_service.user_sources(user)
+
+
+def require_vault_access(user: dict) -> list:
+    check_module("vault", user)
+    return get_user_vault_sources(user)
+
+
+def _vault_source_for_path(path_value: str, sources: list) -> tuple:
+    for source in sources:
+        try:
+            resolved = vault_service.safe_path(source, path_value)
+            if resolved.is_file():
+                return source, resolved
+        except (ValueError, OSError):
+            continue
+    raise HTTPException(404, "Fajl nije pronađen u dozvoljenim Vault izvorima")
+
+
+def _vault_user_list(values):
+    if not isinstance(values, list) or any(not isinstance(value, str) for value in values):
+        raise HTTPException(400, "allowed_users mora biti lista korisničkih imena")
+    conn = get_db()
+    if values:
+        placeholders = ",".join("?" for _ in values)
+        found = conn.execute(
+            f"SELECT username FROM users WHERE username IN ({placeholders})", values
+        ).fetchall()
+        if len(found) != len(set(values)):
+            conn.close()
+            raise HTTPException(400, "Jedan ili više korisnika ne postoje")
+    conn.close()
+    return json.dumps(sorted(set(values)), ensure_ascii=False)
 
 
 def clean_user(row):
@@ -233,11 +311,14 @@ def get_module_ui(module_id: str, user: dict = Depends(require_active_user)):
 
 @app.post("/api/modules/{module_id}/{action_id}")
 async def execute_action(
-    module_id: str, action_id: str, payload: dict = {},
+    module_id: str, action_id: str, request: Request, payload: dict = {},
     user: dict = Depends(require_active_user),
 ):
     check_module(module_id, user)
-    return await run_module_action(MODULES[module_id], action_id, payload)
+    return await run_module_action(
+        MODULES[module_id], action_id, payload,
+        user_info={"username": user["username"], "device": extract_device_info(request)},
+    )
 
 
 @app.get("/api/agent/models")
@@ -246,14 +327,24 @@ async def agent_models(user: dict = Depends(require_active_user)):
 
 
 @app.post("/api/agent/chat")
-async def agent_chat(payload: dict, user: dict = Depends(require_active_user)):
+async def agent_chat(payload: dict, request: Request, user: dict = Depends(require_active_user)):
     message = payload.get("message", "").strip()
     model = payload.get("model", "").strip()
     if not message or not model:
         raise HTTPException(400, "Nedostaje poruka ili naziv modela")
-    visible = {key: value for key, value in MODULES.items() if key in allowed_ids(user)}
+    visible = {
+        key: value for key, value in MODULES.items()
+        if key in allowed_ids(user)
+        and (not value.get("admin_only") or user.get("role") == "admin")
+    }
     try:
-        return await run_agent(message, model, visible, payload.get("history", []))
+        return await run_agent(
+            message, model, visible, payload.get("history", []),
+            user_info={
+                "username": f"{user['username']} (agent)",
+                "device": extract_device_info(request),
+            },
+        )
     except Exception as exc:
         return {
             "status": "error",
@@ -381,7 +472,7 @@ def admin_logs(limit: int = 100, user: dict = Depends(require_admin)):
     limit = max(1, min(limit, 1000))
     conn = get_db()
     rows = conn.execute(
-        """SELECT id,module,action,status,output,created_at
+        """SELECT id,module,action,status,output,username,device,created_at
            FROM logs ORDER BY id DESC LIMIT ?""",
         (limit,),
     ).fetchall()
@@ -412,6 +503,223 @@ def admin_system_modules(user: dict = Depends(require_admin)):
         })
     modules.sort(key=lambda item: item["id"].lower())
     return {"status": "ok", "modules": modules}
+
+
+
+
+@app.get("/api/vault/sources")
+def vault_sources(user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    if user.get("role") == "admin":
+        return {"status": "ok", "sources": sources}
+    return {
+        "status": "ok",
+        "sources": [
+            {"id": item["id"], "name": item["name"], "path": item["path"]}
+            for item in sources
+        ],
+    }
+
+
+@app.post("/api/vault/sources")
+def vault_add_source(payload: dict, user: dict = Depends(require_admin)):
+    name = str(payload.get("name", "")).strip()
+    path_value = str(payload.get("path", "")).strip()
+    mode = payload.get("access_mode", "all")
+    if not name or not path_value or mode not in ("all", "restricted"):
+        raise HTTPException(400, "Naziv, putanja i ispravan access_mode su obavezni")
+    allowed = _vault_user_list(payload.get("allowed_users", []))
+    path = Path(path_value).expanduser().resolve()
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise HTTPException(400, f"Nije moguće pristupiti folderu: {exc}")
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "INSERT INTO vault_sources(name,path,access_mode,allowed_users) VALUES(?,?,?,?)",
+            (name, str(path), mode, allowed),
+        )
+        conn.commit()
+        source_id = cur.lastrowid
+    except sqlite3.IntegrityError:
+        conn.close()
+        raise HTTPException(409, "Ovaj folder je već registrovan")
+    conn.close()
+    source = vault_service.source_by_id(source_id)
+    if source_id == vault_service.first_source_id():
+        vault_service.ensure_templates(source)
+    result = vault_service.reindex_source(source_id)
+    return {"status": "ok", "id": source_id, "index": result}
+
+
+@app.patch("/api/vault/sources/{source_id}")
+def vault_update_source(source_id: int, payload: dict, user: dict = Depends(require_admin)):
+    changes = {}
+    if "name" in payload:
+        name = str(payload["name"]).strip()
+        if not name:
+            raise HTTPException(400, "Naziv izvora ne može biti prazan")
+        changes["name"] = name
+    if "access_mode" in payload:
+        if payload["access_mode"] not in ("all", "restricted"):
+            raise HTTPException(400, "Neispravan access_mode")
+        changes["access_mode"] = payload["access_mode"]
+    if "allowed_users" in payload:
+        changes["allowed_users"] = _vault_user_list(payload["allowed_users"])
+    conn = get_db()
+    if not conn.execute("SELECT id FROM vault_sources WHERE id=?", (source_id,)).fetchone():
+        conn.close()
+        raise HTTPException(404, "Vault izvor nije pronađen")
+    if changes:
+        assignments = ", ".join(key + "=?" for key in changes)
+        conn.execute(
+            "UPDATE vault_sources SET " + assignments + " WHERE id=?",
+            (*changes.values(), source_id),
+        )
+        conn.commit()
+    conn.close()
+    return {"status": "ok"}
+
+
+@app.delete("/api/vault/sources/{source_id}")
+def vault_delete_source(source_id: int, user: dict = Depends(require_admin)):
+    conn = get_db()
+    if not conn.execute("SELECT id FROM vault_sources WHERE id=?", (source_id,)).fetchone():
+        conn.close()
+        raise HTTPException(404, "Vault izvor nije pronađen")
+    conn.execute("DELETE FROM vault_files WHERE source_id=?", (source_id,))
+    conn.execute("DELETE FROM vault_fts WHERE CAST(source_id AS INTEGER)=?", (source_id,))
+    conn.execute("DELETE FROM vault_sources WHERE id=?", (source_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "ok", "disk_files_deleted": False}
+
+
+@app.post("/api/vault/reindex")
+def vault_reindex(user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    try:
+        results = vault_service.reindex_all(sources)
+        return {"status": "ok", "results": results}
+    except (OSError, ValueError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/api/vault/files")
+def vault_files(source_id: int | None = None, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    if source_id is not None:
+        sources = [source for source in sources if source["id"] == source_id]
+        if not sources:
+            raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    result = []
+    for source in sources:
+        for item in vault_service.list_files(source):
+            item["source_id"] = source["id"]
+            item["source_name"] = source["name"]
+            result.append(item)
+    return {"status": "ok", "files": result}
+
+
+@app.get("/api/vault/search")
+def vault_search(q: str, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    return {"status": "ok", "results": vault_service.search_sources(q, sources)}
+
+
+@app.get("/api/vault/file")
+def vault_read_file(path: str, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source, target = _vault_source_for_path(path, sources)
+    try:
+        if target.suffix.lower() in (".md", ".txt"):
+            content = target.read_text(encoding="utf-8", errors="replace")
+        else:
+            content = vault_service.indexed_content(str(target))
+            if content is None:
+                content = vault_service.extract_text(target)
+        return {
+            "status": "ok", "path": str(target), "source_id": source["id"],
+            "name": target.name, "ext": target.suffix.lower(), "content": content,
+            "editable": target.suffix.lower() in (".md", ".txt"),
+        }
+    except (OSError, ValueError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/vault/file")
+def vault_save_file(payload: dict, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source_id = payload.get("source_id")
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    filename = str(payload.get("path", "")).strip()
+    if not filename or Path(filename).suffix.lower() not in (".md", ".txt"):
+        raise HTTPException(400, "Moguće je čuvati samo .md i .txt fajlove")
+    try:
+        target = vault_service.safe_path(source, filename)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(str(payload.get("content", "")), encoding="utf-8")
+        conn = get_db()
+        vault_service.index_one(conn, source["id"], target)
+        conn.commit()
+        conn.close()
+        return {"status": "ok", "path": str(target)}
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/vault/upload")
+async def vault_upload(request: Request, source_id: int, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    content_type = request.headers.get("content-type", "")
+    if "multipart/form-data" not in content_type.lower():
+        raise HTTPException(400, "Očekivan je multipart/form-data upload")
+    body = await request.body()
+    if len(body) > 50 * 1024 * 1024:
+        raise HTTPException(413, "Fajl je veći od 50 MB")
+    try:
+        raw = (
+            b"Content-Type: " + content_type.encode("utf-8") +
+            b"\r\nMIME-Version: 1.0\r\n\r\n" + body
+        )
+        message = BytesParser(policy=policy.default).parsebytes(raw)
+        uploaded = None
+        for part in message.iter_parts():
+            if part.get_content_disposition() != "form-data":
+                continue
+            if part.get_param("name", header="content-disposition") != "file":
+                continue
+            uploaded = (part.get_filename(), part.get_payload(decode=True) or b"")
+            break
+        if not uploaded or not uploaded[0]:
+            raise HTTPException(400, "Nije pronađen upload fajl")
+        filename = Path(uploaded[0].replace("\\", "/")).name
+        if Path(filename).suffix.lower() not in vault_service.SUPPORTED:
+            raise HTTPException(400, "Nepodržan format fajla")
+        target = vault_service.safe_path(source, filename)
+        if target.exists():
+            stem, suffix = target.stem, target.suffix
+            counter = 1
+            while target.exists():
+                target = vault_service.safe_path(source, f"{stem}_{counter}{suffix}")
+                counter += 1
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(uploaded[1])
+        conn = get_db()
+        vault_service.index_one(conn, source["id"], target)
+        conn.commit()
+        conn.close()
+        return {"status": "ok", "path": str(target), "name": target.name}
+    except HTTPException:
+        raise
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc))
 
 
 @app.websocket("/ws")
