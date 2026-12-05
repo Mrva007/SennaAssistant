@@ -45,6 +45,43 @@ def init_db():
     except Exception:
         pass
 
+    for statement in (
+        "ALTER TABLE logs ADD COLUMN username TEXT DEFAULT 'system'",
+        "ALTER TABLE logs ADD COLUMN device TEXT DEFAULT 'local'",
+    ):
+        try:
+            conn.execute(statement)
+        except Exception:
+            pass
+
+    conn.executescript("""
+    CREATE TABLE IF NOT EXISTS vault_sources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      path TEXT UNIQUE NOT NULL,
+      access_mode TEXT NOT NULL DEFAULT 'all',
+      allowed_users TEXT NOT NULL DEFAULT '[]',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS vault_files (
+      path TEXT PRIMARY KEY,
+      source_id INTEGER NOT NULL,
+      mtime REAL,
+      ext TEXT
+    );
+    CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts
+      USING fts5(path UNINDEXED, source_id UNINDEXED, title, content);
+    """)
+
+    vault_root = Path(__file__).resolve().parent.parent / "data" / "storage" / "vault"
+    vault_root.mkdir(parents=True, exist_ok=True)
+    if conn.execute("SELECT COUNT(*) FROM vault_sources").fetchone()[0] == 0:
+        conn.execute(
+            """INSERT INTO vault_sources (name,path,access_mode,allowed_users)
+               VALUES (?,?,?,?)""",
+            ("Glavni Vault", str(vault_root), "all", "[]"),
+        )
+
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         conn.execute(
             """INSERT INTO users
