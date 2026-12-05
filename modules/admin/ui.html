@@ -70,6 +70,7 @@
       </div>
       <div class="admin-log-filters">
         <div><label for="admin-log-module-filter">Modul</label><select id="admin-log-module-filter"><option value="">Svi moduli</option></select></div>
+        <div><label for="admin-log-user-filter">Korisnik</label><select id="admin-log-user-filter"><option value="">Svi korisnici</option></select></div>
         <div><label for="admin-log-status-filter">Status</label>
           <select id="admin-log-status-filter">
             <option value="">Svi statusi</option><option value="success">Uspješno</option><option value="error">Greška</option>
@@ -78,8 +79,8 @@
       </div>
       <div class="admin-table-wrap">
         <table class="admin-table admin-log-table">
-          <thead><tr><th>Vrijeme</th><th>Modul</th><th>Akcija</th><th>Status</th><th>Izlaz</th></tr></thead>
-          <tbody id="admin-log-rows"><tr><td colspan="5" class="admin-empty">Učitavanje logova...</td></tr></tbody>
+          <thead><tr><th>Vrijeme</th><th>Korisnik</th><th>Uređaj</th><th>Modul</th><th>Akcija</th><th>Status</th><th>Izlaz</th></tr></thead>
+          <tbody id="admin-log-rows"><tr><td colspan="7" class="admin-empty">Učitavanje logova...</td></tr></tbody>
         </table>
       </div>
       <p id="admin-logs-message" class="admin-message" role="status"></p>
@@ -182,7 +183,7 @@
       moduleChoices(document.getElementById("admin-create-modules"), ["ai_agent"]);
       renderUsers(usersData.users || []);
     } catch (error) {
-      emptyRow(body, 5, error.message);
+      emptyRow(body, 7, error.message);
       message.textContent = error.message;
     }
   }
@@ -307,6 +308,8 @@
       cachedLogs = data.logs || [];
       const filter = document.getElementById("admin-log-module-filter");
       const selected = filter.value;
+      const userFilter = document.getElementById("admin-log-user-filter");
+      const selectedUser = userFilter.value;
       const moduleNames = [...new Set(cachedLogs.map(log => log.module || "unknown"))].sort();
       filter.innerHTML = '<option value="">Svi moduli</option>';
       moduleNames.forEach(name => {
@@ -316,6 +319,15 @@
         filter.appendChild(option);
       });
       filter.value = moduleNames.includes(selected) ? selected : "";
+      const usernames = [...new Set(cachedLogs.map(log => log.username || "system"))].sort();
+      userFilter.innerHTML = '<option value="">Svi korisnici</option>';
+      usernames.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        userFilter.appendChild(option);
+      });
+      userFilter.value = usernames.includes(selectedUser) ? selectedUser : "";
       renderLogs();
       message.textContent = cachedLogs.length ? "" : "Nema zapisa u logovima.";
     } catch (error) {
@@ -328,20 +340,24 @@
     const body = document.getElementById("admin-log-rows");
     const moduleFilter = document.getElementById("admin-log-module-filter").value;
     const statusFilter = document.getElementById("admin-log-status-filter").value;
+    const userFilter = document.getElementById("admin-log-user-filter").value;
     const filtered = cachedLogs.filter(log => {
       const status = String(log.status || "").toLowerCase();
       const isError = ["error", "failed", "failure"].includes(status);
       const isSuccess = ["success", "ok", "completed"].includes(status);
       const moduleMatches = !moduleFilter || (log.module || "unknown") === moduleFilter;
       const statusMatches = !statusFilter || (statusFilter === "error" ? isError : isSuccess);
-      return moduleMatches && statusMatches;
+      const userMatches = !userFilter || (log.username || "system") === userFilter;
+      return moduleMatches && statusMatches && userMatches;
     });
     body.innerHTML = "";
-    if (!filtered.length) return emptyRow(body, 5, "Nema zapisa za odabrane filtere.");
+    if (!filtered.length) return emptyRow(body, 7, "Nema zapisa za odabrane filtere.");
 
     filtered.forEach(log => {
       const row = document.createElement("tr");
       row.appendChild(cell(log.created_at || log.timestamp || ""));
+      row.appendChild(cell(log.username || "system"));
+      row.appendChild(cell(log.device || "local"));
       row.appendChild(cell(log.module || ""));
       row.appendChild(cell(log.action || ""));
       const statusCell = document.createElement("td");
@@ -411,6 +427,7 @@
 
   document.getElementById("admin-log-module-filter").addEventListener("change", renderLogs);
   document.getElementById("admin-log-status-filter").addEventListener("change", renderLogs);
+  document.getElementById("admin-log-user-filter").addEventListener("change", renderLogs);
   document.getElementById("admin-refresh-logs").addEventListener("click", loadLogs);
   document.getElementById("admin-refresh-modules").addEventListener("click", loadSystemModules);
   document.getElementById("admin-clear-logs").addEventListener("click", async () => {
