@@ -289,7 +289,6 @@
   toolbar.addEventListener("click",event=>{const button=event.target.closest("[data-md-action]");if(button)applyMarkdown(button.dataset.mdAction);});
   editor.addEventListener("keydown",event=>{
     const key=event.key.toLowerCase(),modifier=event.ctrlKey||event.metaKey;
-    if(modifier&&key==="s"){event.preventDefault();saveFile();return;}
     if(modifier&&key==="b"){event.preventDefault();applyMarkdown("bold");return;}
     if(modifier&&key==="i"){event.preventDefault();applyMarkdown("italic");}
   });
