@@ -1,0 +1,283 @@
+<div class="vault-app">
+  <header class="vault-toolbar">
+    <div class="vault-heading"><span class="vault-mark">▤</span><div><h2 data-i18n="vault.title">Vault</h2><small id="vault-source-caption">Dokumenti i bilješke</small></div></div>
+    <div class="vault-toolbar-controls">
+      <select id="vault-source-select" aria-label="Vault izvor"></select>
+      <input id="vault-search" type="search" data-i18n-placeholder="vault.search_placeholder" placeholder="Pretraži sve dozvoljene izvore...">
+      <button class="btn" id="vault-new-note" data-i18n="vault.new_note">Nova bilješka</button>
+      <button class="btn" id="vault-upload-button" data-i18n="vault.upload">Upload fajla</button>
+      <input id="vault-upload-input" type="file" accept=".md,.txt,.pdf,.docx,.xlsx" hidden>
+      <button class="btn" id="vault-reindex" data-i18n="vault.reindex">Indeksiraj</button>
+      <button class="btn" id="vault-manage-sources" data-i18n="vault.manage_sources" hidden>Upravljanje izvorima</button>
+    </div>
+  </header>
+
+  <div class="vault-layout">
+    <aside class="vault-sidebar">
+      <div class="vault-sidebar-head"><strong id="vault-list-title">Fajlovi</strong><span id="vault-file-count">0</span></div>
+      <div id="vault-file-list" class="vault-file-list"><p class="vault-muted">Učitavanje...</p></div>
+    </aside>
+    <main class="vault-document">
+      <div class="vault-document-head">
+        <div><strong id="vault-document-name">Odaberi dokument</strong><small id="vault-document-meta">Pregledač i Markdown editor</small></div>
+        <button class="btn primary" id="vault-save" data-i18n="vault.save" hidden>Sačuvaj</button>
+      </div>
+      <textarea id="vault-editor" class="vault-editor" spellcheck="false" placeholder="Odaberi Markdown ili tekstualnu bilješku..." hidden></textarea>
+      <pre id="vault-preview" class="vault-preview">Odaberi fajl iz lijevog panela ili pokreni pretragu.</pre>
+    </main>
+  </div>
+  <p id="vault-message" class="vault-message" role="status"></p>
+
+  <div id="vault-source-modal" class="vault-modal" hidden>
+    <div class="vault-modal-card">
+      <div class="vault-modal-head"><h3>Upravljanje Vault izvorima i pravima</h3><button class="icon-button" id="vault-close-modal" aria-label="Zatvori">×</button></div>
+      <form id="vault-add-source-form" class="vault-source-form">
+        <h4>Dodaj folder</h4>
+        <label for="vault-source-name">Naziv izvora</label><input id="vault-source-name" required>
+        <label for="vault-source-path">Putanja foldera (npr. D:\Obsidian\MojVault)</label><input id="vault-source-path" required>
+        <label for="vault-source-access">Pristup</label>
+        <select id="vault-source-access"><option value="all">Svi korisnici sa Vault dozvolom</option><option value="restricted">Odabrani korisnici</option></select>
+        <label for="vault-source-users">Dozvoljeni korisnici (odvojeni zarezom)</label><input id="vault-source-users" placeholder="korisnik1, korisnik2">
+        <button class="btn primary" type="submit">Dodaj izvor</button>
+      </form>
+      <div class="vault-existing-sources"><h4>Postojeći izvori</h4><div id="vault-source-admin-list"></div></div>
+      <p id="vault-admin-message" class="vault-message" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+.vault-app{display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 130px);color:var(--text)}
+.vault-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.vault-heading{display:flex;align-items:center;gap:10px;white-space:nowrap}.vault-heading h2{margin:0;font-size:1.05rem}.vault-heading small,.vault-document-head small{display:block;color:var(--muted);font-size:.76rem;margin-top:3px}
+.vault-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--raised);color:var(--accent);font-size:1.4rem}
+.vault-toolbar-controls{display:flex;align-items:center;gap:7px;flex:1;justify-content:flex-end;min-width:0}.vault-toolbar-controls select{max-width:180px}.vault-toolbar-controls input[type=search]{max-width:280px}.vault-toolbar-controls .btn{white-space:nowrap;padding:8px 10px;font-size:.8rem}
+.vault-layout{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:14px;flex:1;min-height:480px}
+.vault-sidebar,.vault-document{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vault-sidebar{display:flex;flex-direction:column}.vault-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--border)}.vault-sidebar-head span{font-size:.75rem;color:var(--muted)}
+.vault-file-list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:3px}.vault-file-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-file-item:hover,.vault-file-item.active{background:var(--raised)}.vault-file-item.active{box-shadow:inset 3px 0 var(--accent)}.vault-file-icon{flex:0 0 34px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--raised);font-size:.68rem;color:var(--accent);font-weight:700}.vault-file-label{min-width:0;display:flex;flex-direction:column;gap:3px}.vault-file-label strong{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vault-file-label small{font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vault-document{display:flex;flex-direction:column}.vault-document-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border)}.vault-document-head strong{font-size:.9rem}.vault-editor,.vault-preview{flex:1;min-height:420px;width:100%;margin:0;padding:20px;border:0;border-radius:0;resize:vertical;background:var(--input);color:var(--text);font: .9rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow:auto}.vault-editor:focus{outline:2px solid var(--accent);outline-offset:-2px}.vault-preview{border:0}.vault-muted{padding:10px;color:var(--muted);font-size:.84rem}.vault-message{min-height:18px;margin:0;color:var(--muted);font-size:.8rem}
+.vault-modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#0009}.vault-modal-card{width:min(100%,760px);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}.vault-modal-head{display:flex;align-items:center;justify-content:space-between}.vault-modal-head h3{margin:0}.vault-source-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:15px 0;border-bottom:1px solid var(--border)}.vault-source-form h4,.vault-source-form button{grid-column:1/-1}.vault-source-form h4,.vault-existing-sources h4{margin:0 0 5px}.vault-source-form label{margin:0}.vault-source-form input,.vault-source-form select{margin-bottom:5px}.vault-existing-sources{padding-top:15px}.vault-source-admin-row{display:grid;grid-template-columns:minmax(120px,1fr) 150px minmax(140px,1fr) auto auto;gap:7px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}.vault-source-admin-row small{color:var(--muted);overflow-wrap:anywhere}.vault-source-admin-row button{padding:7px 9px}
+@media(max-width:1100px){.vault-toolbar{align-items:flex-start;flex-direction:column}.vault-toolbar-controls{width:100%;justify-content:flex-start;flex-wrap:wrap}.vault-toolbar-controls input[type=search]{flex:1;min-width:180px}}
+@media(max-width:720px){.vault-layout{grid-template-columns:1fr;grid-template-rows:minmax(220px,35vh) minmax(400px,1fr)}.vault-sidebar{min-height:0}.vault-file-list{max-height:30vh}.vault-source-form{grid-template-columns:1fr}.vault-source-form h4,.vault-source-form button{grid-column:auto}.vault-source-admin-row{grid-template-columns:1fr 1fr}.vault-source-admin-row small{grid-column:1/-1}}
+</style>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const state = {sources:[], files:[], activeFile:null, searchResults:null, adminUsers:[]};
+  const allowedExt = [".md",".txt",".pdf",".docx",".xlsx"];
+  const isAdmin = Senna.user && Senna.user.role === "admin";
+  const message = (text, admin=false) => $(admin ? "vault-admin-message" : "vault-message").textContent = text || "";
+
+  async function api(url, options){ return Senna.request(url, options || {}); }
+  function fileIcon(ext){ return ({".md":"MD",".txt":"TXT",".pdf":"PDF",".docx":"DOC",".xlsx":"XLS"})[ext] || "FILE"; }
+  function escapeText(value){ return String(value == null ? "" : value); }
+
+  async function loadSources(){
+    const data = await api("/api/vault/sources");
+    state.sources = data.sources || [];
+    const select = $("vault-source-select");
+    select.innerHTML = "";
+    state.sources.forEach(source => {
+      const option = document.createElement("option");
+      option.value = source.id; option.textContent = source.name; select.appendChild(option);
+    });
+    if(!state.sources.length){
+      $("vault-file-list").textContent = "Nema dostupnih Vault izvora.";
+      $("vault-source-caption").textContent = "Nema dozvoljenih izvora";
+      return;
+    }
+    $("vault-source-caption").textContent = state.sources.length + " dostupnih izvora";
+    await loadFiles();
+  }
+
+  function renderFiles(items, searchMode){
+    const list = $("vault-file-list"); list.innerHTML = "";
+    $("vault-list-title").textContent = searchMode ? "Rezultati pretrage" : "Fajlovi";
+    $("vault-file-count").textContent = items.length;
+    if(!items.length){ list.innerHTML = '<p class="vault-muted">Nema pronađenih fajlova.</p>'; return; }
+    items.forEach(item => {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "vault-file-item";
+      if(state.activeFile && state.activeFile.path === item.path) button.classList.add("active");
+      const icon = document.createElement("span"); icon.className = "vault-file-icon";
+      icon.textContent = fileIcon(item.ext || "");
+      const label = document.createElement("span"); label.className = "vault-file-label";
+      const title = document.createElement("strong"); title.textContent = item.name || item.title || item.path.split(/[\\/]/).pop();
+      const sub = document.createElement("small");
+      sub.textContent = item.source_name || item.relative_path || item.excerpt || item.path;
+      label.append(title,sub); button.append(icon,label);
+      button.addEventListener("click",()=>openFile(item.path));
+      list.appendChild(button);
+    });
+  }
+
+  async function loadFiles(){
+    const sourceId = $("vault-source-select").value;
+    if(!sourceId) return;
+    state.searchResults = null;
+    const data = await api("/api/vault/files?source_id="+encodeURIComponent(sourceId));
+    state.files = data.files || [];
+    renderFiles(state.files,false);
+  }
+
+  async function openFile(path){
+    try{
+      const data = await api("/api/vault/file?path="+encodeURIComponent(path));
+      state.activeFile = data;
+      $("vault-document-name").textContent = data.name;
+      $("vault-document-meta").textContent = data.ext.toUpperCase()+" · "+path;
+      if(data.editable){
+        $("vault-editor").hidden = false; $("vault-preview").hidden = true; $("vault-save").hidden = false;
+        $("vault-editor").value = data.content || "";
+      }else{
+        $("vault-editor").hidden = true; $("vault-preview").hidden = false; $("vault-save").hidden = true;
+        $("vault-preview").textContent = data.content || "Nije pronađen tekstualni sadržaj.";
+      }
+      renderFiles(state.searchResults || state.files,!!state.searchResults);
+      message("");
+    }catch(error){ message(error.message); }
+  }
+
+  async function search(){
+    const query = $("vault-search").value.trim();
+    if(!query){ await loadFiles(); return; }
+    try{
+      const data = await api("/api/vault/search?q="+encodeURIComponent(query));
+      state.searchResults = (data.results || []).map(item=>({
+        ...item, name:item.title, ext:item.path.slice(item.path.lastIndexOf(".")).toLowerCase()
+      }));
+      renderFiles(state.searchResults,true);
+      message(state.searchResults.length+" rezultata pretrage");
+    }catch(error){ message(error.message); }
+  }
+
+  async function saveFile(){
+    if(!state.activeFile) return;
+    try{
+      const result = await api("/api/vault/file",{
+        method:"POST",body:JSON.stringify({
+          source_id:state.activeFile.source_id,
+          path:state.activeFile.path,
+          content:$("vault-editor").value
+        })
+      });
+      message("Fajl je sačuvan: "+result.path);
+      await loadFiles();
+    }catch(error){ message(error.message); }
+  }
+
+  async function newNote(){
+    if(!$("vault-source-select").value){ message("Prvo odaberi Vault izvor."); return; }
+    const title = prompt("Naziv nove bilješke (bez .md):");
+    if(!title) return;
+    const subfolder = prompt("Podfolder (opcionalno, npr. Biljeske):","") || "";
+    const relative = (subfolder ? subfolder.replace(/\\/g,"/").replace(/^\/+|\/+$/g,"")+"/" : "") + title.replace(/\\/g,"/") + ".md";
+    try{
+      const result = await api("/api/vault/file",{
+        method:"POST",body:JSON.stringify({
+          source_id:Number($("vault-source-select").value),path:relative,
+          content:"# "+title+"\n\n"
+        })
+      });
+      await loadFiles(); await openFile(result.path); message("Nova bilješka je kreirana.");
+    }catch(error){ message(error.message); }
+  }
+
+  async function uploadFile(file){
+    const form = new FormData(); form.append("file",file);
+    try{
+      const response = await fetch("/api/vault/upload?source_id="+encodeURIComponent($("vault-source-select").value),{
+        method:"POST",credentials:"same-origin",body:form
+      });
+      const data = await response.json().catch(()=>({}));
+      if(!response.ok) throw Error(data.detail || "Upload nije uspio");
+      await loadFiles(); await openFile(data.path); message("Fajl je dodan i indeksiran.");
+    }catch(error){ message(error.message); }
+  }
+
+  async function reindex(){
+    try{
+      const result = await api("/api/vault/reindex",{method:"POST",body:JSON.stringify({})});
+      await loadFiles();
+      message("Indeksiranje završeno.");
+    }catch(error){ message(error.message); }
+  }
+
+  function showSourceModal(){ $("vault-source-modal").hidden=false; loadAdminSources(); }
+  function closeSourceModal(){ $("vault-source-modal").hidden=true; }
+  async function loadAdminSources(){
+    try{
+      const [sourceData,userData] = await Promise.all([
+        api("/api/vault/sources"),api("/api/admin/users")
+      ]);
+      state.adminUsers=userData.users || [];
+      const list=$("vault-source-admin-list"); list.innerHTML="";
+      (sourceData.sources || []).forEach(source=>{
+        const row=document.createElement("div"); row.className="vault-source-admin-row";
+        const name=document.createElement("div"); name.innerHTML="<strong></strong><small></small>";
+        name.querySelector("strong").textContent=source.name;
+        name.querySelector("small").textContent=source.path;
+        const mode=document.createElement("select");
+        [["all","Svi korisnici"],["restricted","Odabrani korisnici"]].forEach(([v,t])=>{
+          const option=document.createElement("option");option.value=v;option.textContent=t;mode.appendChild(option);
+        }); mode.value=source.access_mode;
+        const users=document.createElement("input"); users.placeholder="korisnik1, korisnik2";
+        users.value=Array.isArray(source.allowed_users)?source.allowed_users.join(", "):"";
+        users.disabled=mode.value!=="restricted";
+        mode.addEventListener("change",()=>users.disabled=mode.value!=="restricted");
+        const save=document.createElement("button");save.className="btn";save.textContent="Sačuvaj";
+        save.addEventListener("click",async()=>{
+          try{
+            await api("/api/vault/sources/"+source.id,{
+              method:"PATCH",body:JSON.stringify({
+                access_mode:mode.value,
+                allowed_users:users.value.split(",").map(x=>x.trim()).filter(Boolean)
+              })
+            });
+            message("Prava pristupa su sačuvana.",true);await loadSources();await loadAdminSources();
+          }catch(error){message(error.message,true);}
+        });
+        const remove=document.createElement("button");remove.className="btn danger";remove.textContent="Ukloni";
+        remove.addEventListener("click",async()=>{
+          if(!confirm("Ukloniti izvor iz Vaulta? Fajlovi na disku neće biti obrisani."))return;
+          try{await api("/api/vault/sources/"+source.id,{method:"DELETE"});await loadSources();await loadAdminSources();message("Izvor je uklonjen.",true);}
+          catch(error){message(error.message,true);}
+        });
+        row.append(name,mode,users,save,remove);list.appendChild(row);
+      });
+    }catch(error){message(error.message,true);}
+  }
+
+  $("vault-source-select").addEventListener("change",loadFiles);
+  $("vault-search").addEventListener("keydown",event=>{if(event.key==="Enter")search();});
+  $("vault-new-note").addEventListener("click",newNote);
+  $("vault-save").addEventListener("click",saveFile);
+  $("vault-reindex").addEventListener("click",reindex);
+  $("vault-upload-button").addEventListener("click",()=>$("vault-upload-input").click());
+  $("vault-upload-input").addEventListener("change",event=>{
+    const file=event.target.files[0];if(file)uploadFile(file);event.target.value="";
+  });
+  $("vault-manage-sources").hidden=!isAdmin;
+  $("vault-manage-sources").addEventListener("click",showSourceModal);
+  $("vault-close-modal").addEventListener("click",closeSourceModal);
+  $("vault-source-modal").addEventListener("click",event=>{if(event.target.id==="vault-source-modal")closeSourceModal();});
+  $("vault-add-source-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    try{
+      await api("/api/vault/sources",{
+        method:"POST",body:JSON.stringify({
+          name:$("vault-source-name").value.trim(),
+          path:$("vault-source-path").value.trim(),
+          access_mode:$("vault-source-access").value,
+          allowed_users:$("vault-source-users").value.split(",").map(x=>x.trim()).filter(Boolean)
+        })
+      });
+      event.currentTarget.reset();message("Vault izvor je dodan.",true);await loadSources();await loadAdminSources();
+    }catch(error){message(error.message,true);}
+  });
+
+  loadSources().catch(error=>message(error.message));
+})();
+</script>
