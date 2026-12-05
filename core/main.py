@@ -317,7 +317,10 @@ async def execute_action(
     check_module(module_id, user)
     return await run_module_action(
         MODULES[module_id], action_id, payload,
-        user_info={"username": user["username"], "device": extract_device_info(request)},
+        user_info={
+            "username": user["username"], "role": user["role"],
+            "device": extract_device_info(request),
+        },
     )
 
 
@@ -342,6 +345,7 @@ async def agent_chat(payload: dict, request: Request, user: dict = Depends(requi
             message, model, visible, payload.get("history", []),
             user_info={
                 "username": f"{user['username']} (agent)",
+                "role": user["role"],
                 "device": extract_device_info(request),
             },
         )
