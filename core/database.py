@@ -69,6 +69,18 @@ def init_db():
       mtime REAL,
       ext TEXT
     );
+    CREATE TABLE IF NOT EXISTS vault_trash (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source_id INTEGER NOT NULL,
+      item_type TEXT NOT NULL CHECK(item_type IN ('file', 'folder')),
+      name TEXT NOT NULL,
+      original_rel_path TEXT NOT NULL,
+      trash_rel_path TEXT NOT NULL,
+      deleted_by TEXT NOT NULL,
+      deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      expires_at DATETIME NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_vault_trash_source_expiry ON vault_trash(source_id, expires_at);
     CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts
       USING fts5(path UNINDEXED, source_id UNINDEXED, title, content);
     """)

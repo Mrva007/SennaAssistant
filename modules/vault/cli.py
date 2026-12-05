@@ -32,6 +32,7 @@ def output(value):
 
 
 def command_reindex():
+    cleanup_expired_trash()
     sources = accessible_sources()
     results = service.reindex_all(sources)
     output({"status": "ok", "results": results})
@@ -130,6 +131,39 @@ def command_transcribe(file_path):
             return False
     output({"status": "error", "message": "Audio/video fajl nije dostupan u dozvoljenim Vault izvorima"})
     return False
+
+
+
+def cleanup_expired_trash():
+    """Remove expired Vault trash entries and their stored paths."""
+    import shutil
+    conn = service.connect()
+    rows = conn.execute("SELECT id,source_id,trash_rel_path FROM vault_trash WHERE expires_at <= CURRENT_TIMESTAMP").fetchall()
+    removed = 0
+    for row in rows:
+        source = service.source_by_id(row["source_id"])
+        if source:
+            root = Path(source["path"]).expanduser().resolve()
+            trash_root = root / ".trash"
+            relative = Path(str(row["trash_rel_path"]))
+            candidate = (root / relative).resolve()
+            try:
+                if relative.is_absolute() or ".." in relative.parts:
+                    raise ValueError("Invalid trash path")
+                candidate.relative_to(trash_root.resolve())
+                if trash_root.is_symlink():
+                    raise ValueError("Trash root cannot be a symlink")
+                if candidate.exists() and not candidate.is_symlink():
+                    shutil.rmtree(candidate) if candidate.is_dir() else candidate.unlink()
+            except (OSError, ValueError):
+                pass
+        conn.execute("DELETE FROM vault_trash WHERE id=?", (row["id"],))
+        removed += 1
+    conn.commit()
+    conn.close()
+    return {"removed": removed}
+
+
 
 def command_templates():
     templates = []

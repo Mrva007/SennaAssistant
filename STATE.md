@@ -50,6 +50,7 @@ Dodatni korijenski fajlovi: `.gitignore` i `info pocetak.txt`. Runtime podaci i 
 | `logs` | `id INTEGER PRIMARY KEY AUTOINCREMENT`; `module TEXT`; `action TEXT`; `status TEXT`; `output TEXT`; `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`; `username TEXT DEFAULT 'system'`; `device TEXT DEFAULT 'local'` |
 | `vault_sources` | `id INTEGER PRIMARY KEY AUTOINCREMENT`; `name TEXT NOT NULL`; `path TEXT UNIQUE NOT NULL`; `access_mode TEXT NOT NULL DEFAULT 'all'`; `allowed_users TEXT NOT NULL DEFAULT '[]'`; `created_at DATETIME DEFAULT CURRENT_TIMESTAMP` |
 | `vault_files` | `path TEXT PRIMARY KEY`; `source_id INTEGER NOT NULL`; `mtime REAL`; `ext TEXT` |
+| `vault_trash` | `id INTEGER PRIMARY KEY AUTOINCREMENT`; `source_id`; `item_type` (`file`/`folder`); `name`; `original_rel_path`; `trash_rel_path`; `deleted_by`; `deleted_at`; `expires_at` |
 | `vault_fts` | FTS5 virtualna tabela: `path UNINDEXED`, `source_id UNINDEXED`, `title`, `content` |
 | `settings` | `key TEXT PRIMARY KEY`; `value TEXT` |
 
@@ -167,3 +168,12 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - Kontekstni meni je standardizovan za fajlove i foldere: Open, Rename, Move, Delete i Properties, sa i18n prevodima u bs/en/fr.
 - AI Agent koristi lokalni Ollama servis; dostupni modeli zavise od lokalne instalacije.
 - `data/core.db` i sadržaj Vault foldera su runtime podaci, ne izvorni fajlovi aplikacije.
+
+
+## Vault — Kanta za smeće
+
+- Brisanje fajla ili foldera premješta stavku u skriveni `<source_root>/.trash/` umjesto trajnog brisanja. Zapis se čuva u `vault_trash` sa originalnom i trash putanjom, korisnikom koji je obrisao stavku i istekom nakon 30 dana.
+- `cleanup_expired_trash()` u `modules/vault/cli.py` čisti istekle stavke pri pokretanju aplikacije, pri otvaranju Kante i prije CLI reindeksiranja. `.trash` je izuzet iz indeksiranja preko `modules/vault/service.py` (`IGNORED_DIRS`).
+- Kanta prikazuje obrisane fajlove/foldere, originalnu lokaciju i preostale dane. Desni klik nudi Restore, Cut, Delete i Properties. Cut se završava sa Paste here na Rootu ili odabranom folderu.
+- Vraćanje na originalnu lokaciju traži izbor ako roditeljski folder nedostaje; korisnik može kreirati originalnu putanju ili izabrati drugi postojeći folder. Uspješno vraćanje briše zapis iz `vault_trash` i reindeksira izvor.
+- Brisanje nepraznog foldera prikazuje broj fajlova i podfoldera koji se premještaju u Kantu. Root kontekstni meni nudi New folder, New note, Upload file i Paste here. Premještanje u root koristi vrijednost `/` bez HTML `required` validacije.

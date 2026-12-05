@@ -4,6 +4,7 @@ import mimetypes
 import re
 import shutil
 import sqlite3
+import uuid
 from datetime import datetime
 from pathlib import Path
 from email import policy
@@ -38,6 +39,8 @@ def startup():
     global MODULES
     init_db()
     MODULES = load_modules()
+    from modules.vault.cli import cleanup_expired_trash
+    cleanup_expired_trash()
     default_source_id = vault_service.first_source_id()
     if default_source_id is not None:
         default_source = vault_service.source_by_id(default_source_id)
@@ -724,30 +727,18 @@ def vault_delete_folder(source_id: int, folder_path: str, user: dict = Depends(r
     relative = _vault_relative_folder(folder_path)
     if not relative:
         raise HTTPException(400, "Korijen Vault izvora nije moguće obrisati")
-    if relative == "_templates" or relative.startswith("_templates/"):
-        raise HTTPException(403, "Sistemski folder _templates nije moguće obrisati")
+    if relative == "_templates" or relative.startswith("_templates/") or relative == ".trash" or relative.startswith(".trash/"):
+        raise HTTPException(403, "Sistemski folder nije moguće obrisati")
     try:
         _root, target = _vault_folder_target(source, relative)
         if not target.is_dir():
             raise HTTPException(404, "Folder nije pronađen")
-        conn = get_db()
-        rows = conn.execute("SELECT path FROM vault_files WHERE source_id=?", (source_id,)).fetchall()
-        for row in rows:
-            try:
-                Path(row["path"]).resolve().relative_to(target.resolve())
-            except (ValueError, OSError):
-                continue
-            conn.execute("DELETE FROM vault_files WHERE path=? AND source_id=?", (row["path"], source_id))
-            conn.execute("DELETE FROM vault_fts WHERE path=? AND source_id=?", (row["path"], source_id))
-        conn.commit()
-        conn.close()
-        shutil.rmtree(target)
-        return {"status": "ok", "folders": vault_service.list_folders(source)}
+        result = _vault_trash_item(source, target, "folder", user.get("username", "unknown"))
+        return {"status": "ok", "folders": vault_service.list_folders(source), **result}
     except HTTPException:
         raise
     except (ValueError, OSError) as exc:
         raise HTTPException(400, str(exc))
-
 
 
 @app.post("/api/vault/move")
@@ -897,6 +888,137 @@ def vault_item_properties(source_id: int, item_type: str, path: str, user: dict 
         raise
     except (ValueError, OSError) as exc:
         raise HTTPException(400, str(exc))
+
+
+
+@app.get("/api/vault/trash")
+def vault_list_trash(source_id: int, user: dict = Depends(require_active_user)):
+    from modules.vault.cli import cleanup_expired_trash
+    cleanup_expired_trash()
+    sources = require_vault_access(user)
+    source = next((item for item in sources if item["id"] == source_id), None)
+    if not source:
+        raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    conn = get_db()
+    rows = conn.execute(
+        """SELECT id,source_id,item_type,name,original_rel_path,trash_rel_path,deleted_by,deleted_at,expires_at,
+                  MAX(0, CAST((julianday(expires_at)-julianday('now')) AS INTEGER)) AS remaining_days
+           FROM vault_trash WHERE source_id=? ORDER BY deleted_at DESC""", (source_id,)
+    ).fetchall()
+    conn.close()
+    result = []
+    for row in rows:
+        item = dict(row)
+        try:
+            _root, _trash, target = _vault_trash_path(source, item["trash_rel_path"])
+            if target.exists() and not target.is_symlink():
+                if target.is_file():
+                    item["size_bytes"] = target.stat().st_size
+                else:
+                    count = size = 0
+                    for child in target.rglob("*"):
+                        if child.is_symlink(): continue
+                        try:
+                            child.resolve().relative_to(target.resolve())
+                            if child.is_file(): count += 1; size += child.stat().st_size
+                        except (OSError, ValueError): continue
+                    item["size_bytes"], item["file_count"] = size, count
+        except (OSError, HTTPException):
+            item["size_bytes"] = 0
+        result.append(item)
+    return {"status": "ok", "items": result, "count": len(result)}
+
+
+@app.post("/api/vault/trash/restore")
+def vault_restore_trash(payload: dict, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    try: trash_id = int(payload.get("trash_id"))
+    except (TypeError, ValueError): raise HTTPException(400, "trash_id nije ispravan")
+    mode = str(payload.get("mode", "original")).strip().lower()
+    if mode not in ("original", "create_original", "custom"):
+        raise HTTPException(400, "Nepoznat način vraćanja")
+    conn = get_db()
+    row = conn.execute("SELECT * FROM vault_trash WHERE id=?", (trash_id,)).fetchone()
+    conn.close()
+    if not row: raise HTTPException(404, "Stavka nije pronađena u Kanti")
+    entry = dict(row)
+    source = next((item for item in sources if item["id"] == entry["source_id"]), None)
+    if not source: raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    root, _trash_root, trashed = _vault_trash_path(source, entry["trash_rel_path"])
+    if not trashed.exists() or trashed.is_symlink(): raise HTTPException(404, "Sadržaj Kante nije pronađen")
+    original = Path(entry["original_rel_path"])
+    if original.is_absolute() or ".." in original.parts: raise HTTPException(400, "Originalna putanja nije ispravna")
+    original_parent = original.parent.as_posix()
+    if original_parent == ".": original_parent = ""
+    if mode == "original":
+        if original_parent:
+            try:
+                _root, destination_dir = _vault_folder_target(source, _vault_relative_folder(original_parent))
+            except HTTPException as exc:
+                if exc.status_code == 404:
+                    return {"status": "ok", "needs_choice": True, "missing_parent": original_parent}
+                raise
+            if not destination_dir.is_dir():
+                return {"status": "ok", "needs_choice": True, "missing_parent": original_parent}
+        else: destination_dir = root
+    elif mode == "create_original":
+        if original_parent:
+            safe_parent = _vault_relative_folder(original_parent)
+            current = root
+            for part in safe_parent.split("/"):
+                current = current / part
+                if current.is_symlink(): raise HTTPException(400, "Originalna putanja ne smije prolaziti kroz simbolički link")
+            destination_dir = root / safe_parent
+            destination_dir.mkdir(parents=True, exist_ok=True)
+            destination_dir = destination_dir.resolve()
+            destination_dir.relative_to(root)
+        else: destination_dir = root
+    else:
+        raw_target = str(payload.get("target_folder", "") or "").strip().replace("\\", "/")
+        target_relative = "" if raw_target in ("", "/") else _vault_relative_folder(raw_target)
+        _root, destination_dir = _vault_folder_target(source, target_relative)
+        if not destination_dir.is_dir(): raise HTTPException(404, "Odredišni folder nije pronađen")
+    destination = destination_dir / entry["name"]
+    if destination.exists(): raise HTTPException(409, "Na odredištu već postoji stavka istog naziva")
+    try:
+        shutil.move(str(trashed), str(destination))
+        conn = get_db()
+        try:
+            conn.execute("DELETE FROM vault_trash WHERE id=?", (trash_id,)); conn.commit()
+        except Exception:
+            conn.rollback()
+            if destination.exists() and not trashed.exists(): shutil.move(str(destination), str(trashed))
+            raise
+        finally: conn.close()
+        reindex = vault_service.reindex_source(entry["source_id"])
+        return {"status": "ok", "path": str(destination.resolve()), "relative_path": destination.resolve().relative_to(root).as_posix(), "reindex": reindex}
+    except (OSError, ValueError) as exc:
+        raise HTTPException(400, f"Vraćanje nije uspjelo: {exc}")
+
+
+@app.delete("/api/vault/trash/{trash_id}")
+def vault_delete_trash_item(trash_id: int, user: dict = Depends(require_active_user)):
+    sources = require_vault_access(user)
+    conn = get_db()
+    row = conn.execute("SELECT * FROM vault_trash WHERE id=?", (trash_id,)).fetchone()
+    if not row:
+        conn.close(); raise HTTPException(404, "Stavka nije pronađena u Kanti")
+    entry = dict(row)
+    source = next((item for item in sources if item["id"] == entry["source_id"]), None)
+    if not source:
+        conn.close(); raise HTTPException(403, "Nemate pristup ovom Vault izvoru")
+    _root, _trash_root, target = _vault_trash_path(source, entry["trash_rel_path"])
+    try:
+        if target.exists() and not target.is_symlink():
+            shutil.rmtree(target) if target.is_dir() else target.unlink()
+        conn.execute("DELETE FROM vault_trash WHERE id=?", (trash_id,)); conn.commit()
+        return {"status": "ok", "trash_id": trash_id}
+    except (OSError, ValueError) as exc:
+        conn.rollback(); raise HTTPException(400, f"Trajno brisanje nije uspjelo: {exc}")
+    finally:
+        conn.close()
+
+
 
 
 @app.get("/api/vault/search")
@@ -1058,25 +1180,82 @@ def vault_templates(source_id: int, user: dict = Depends(require_active_user)):
     return {"status": "ok", "templates": templates}
 
 
+
+def _vault_trash_path(source, trash_rel_path):
+    root = Path(source["path"]).expanduser().resolve()
+    relative = Path(str(trash_rel_path))
+    if relative.is_absolute() or ".." in relative.parts:
+        raise HTTPException(400, "Putanja Kante nije ispravna")
+    trash_root = root / ".trash"
+    if trash_root.is_symlink():
+        raise HTTPException(400, "Kanta za smeće ne smije biti simbolički link")
+    target = (root / relative).resolve()
+    try:
+        target.relative_to(trash_root.resolve())
+    except ValueError:
+        raise HTTPException(400, "Putanja nije unutar Kante za smeće")
+    return root, trash_root, target
+
+
+def _vault_trash_item(source, target, item_type, username):
+    import time
+    from datetime import timedelta
+    root = Path(source["path"]).expanduser().resolve()
+    if target.is_symlink():
+        raise HTTPException(400, "Simbolički link nije dozvoljeno premještati u Kantu")
+    relative = target.resolve().relative_to(root).as_posix()
+    if relative == ".trash" or relative.startswith(".trash/") or relative == "_templates" or relative.startswith("_templates/"):
+        raise HTTPException(403, "Sistemske stavke nije moguće brisati")
+    trash_root = root / ".trash"
+    trash_root.mkdir(parents=True, exist_ok=True)
+    safe_name = re.sub(r'[<>:"/\\\\|?*\\x00-\\x1f]', "_", target.name).rstrip(". ") or "item"
+    trash_name = f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}_{uuid.uuid4().hex[:8]}_{safe_name}"
+    destination = trash_root / trash_name
+    conn = get_db()
+    try:
+        shutil.move(str(target), str(destination))
+        # SQLite CURRENT_TIMESTAMP uses "YYYY-MM-DD HH:MM:SS"; keep the same sortable UTC format.
+        expires_at = (datetime.utcnow() + timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+        cursor = conn.execute(
+            """INSERT INTO vault_trash
+               (source_id,item_type,name,original_rel_path,trash_rel_path,deleted_by,expires_at)
+               VALUES(?,?,?,?,?,?,?)""",
+            (source["id"], item_type, target.name, relative, (Path(".trash") / trash_name).as_posix(), username or "unknown", expires_at),
+        )
+        if item_type == "file":
+            conn.execute("DELETE FROM vault_files WHERE path=? AND source_id=?", (str(target), source["id"]))
+            conn.execute("DELETE FROM vault_fts WHERE path=? AND source_id=?", (str(target), source["id"]))
+        else:
+            for row in conn.execute("SELECT path FROM vault_files WHERE source_id=?", (source["id"],)).fetchall():
+                try:
+                    Path(row["path"]).relative_to(target)
+                except ValueError:
+                    continue
+                conn.execute("DELETE FROM vault_files WHERE path=? AND source_id=?", (row["path"], source["id"]))
+                conn.execute("DELETE FROM vault_fts WHERE path=? AND source_id=?", (row["path"], source["id"]))
+        conn.commit()
+        return {"trash_id": cursor.lastrowid, "name": target.name, "expires_at": expires_at}
+    except Exception:
+        conn.rollback()
+        if destination.exists() and not target.exists():
+            try: shutil.move(str(destination), str(target))
+            except OSError: pass
+        raise
+    finally:
+        conn.close()
+
+
+
+
 @app.delete("/api/vault/file")
 def vault_delete_file(path: str, user: dict = Depends(require_active_user)):
     sources = require_vault_access(user)
     source, target = _vault_source_for_path(path, sources)
     root = Path(source["path"]).expanduser().resolve()
     if target == root or not target.is_file():
-        raise HTTPException(400, "Nije dozvoljeno brisanje korijena Vault izvora ili direktorija")
-    conn = get_db()
-    try:
-        conn.execute("DELETE FROM vault_files WHERE path=? AND source_id=?", (str(target), source["id"]))
-        conn.execute("DELETE FROM vault_fts WHERE path=?", (str(target),))
-        target.unlink()
-        conn.commit()
-    except OSError as exc:
-        conn.rollback()
-        raise HTTPException(400, f"Brisanje fajla nije uspjelo: {exc}")
-    finally:
-        conn.close()
-    return {"status": "ok", "path": str(target)}
+        raise HTTPException(400, "Nije dozvoljeno premještanje korijena Vault izvora ili direktorija u Kantu")
+    result = _vault_trash_item(source, target, "file", user.get("username", "unknown"))
+    return {"status": "ok", "path": str(target), **result}
 
 
 @app.post("/api/vault/rename")
