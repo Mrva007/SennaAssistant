@@ -1,0 +1,98 @@
+{
+  "id": "vault",
+  "name": "Vault",
+  "name_key": "nav.vault",
+  "version": "1.0.0",
+  "icon": "folder",
+  "enabled": true,
+  "gui": {
+    "show_in_menu": true,
+    "menu_order": 2,
+    "entry_view": "ui.html"
+  },
+  "cli": {
+    "executable": "python",
+    "script": "cli.py"
+  },
+  "actions": [
+    {
+      "action_id": "search",
+      "description": "Pretraži dokumente i bilješke u dozvoljenim Vault izvorima.",
+      "expose_to_agent": true,
+      "cli_args_template": [
+        "search",
+        "{query}"
+      ],
+      "parameters": {
+        "query": {
+          "type": "string",
+          "required": true,
+          "description": "Ključne riječi za pretragu dokumenata i bilješki u Vaultu"
+        }
+      }
+    },
+    {
+      "action_id": "read_note",
+      "description": "Pročitaj dokument iz rezultata Vault pretrage.",
+      "expose_to_agent": true,
+      "cli_args_template": [
+        "read",
+        "{file_path}"
+      ],
+      "parameters": {
+        "file_path": {
+          "type": "string",
+          "required": true,
+          "description": "Puna putanja do fajla iz rezultata pretrage"
+        }
+      }
+    },
+    {
+      "action_id": "list_templates",
+      "description": "Prikaži dostupne Markdown šablone iz Vaulta.",
+      "expose_to_agent": true,
+      "cli_args_template": [
+        "templates"
+      ],
+      "parameters": {}
+    },
+    {
+      "action_id": "create_note",
+      "description": "Kreiraj novu Markdown bilješku u Vaultu koristeći sadržaj popunjen prema šablonu.",
+      "expose_to_agent": true,
+      "cli_args_template": [
+        "create",
+        "{title}",
+        "{content}",
+        "{subfolder}"
+      ],
+      "parameters": {
+        "title": {
+          "type": "string",
+          "required": true,
+          "description": "Naziv nove bilješke (bez .md ekstenzije)"
+        },
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "Kompletan Markdown sadržaj bilješke popunjen prema šablonu"
+        },
+        "subfolder": {
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Opcionalni podfolder unutar Vaulta (npr. Biljeske, Istrazivanja)"
+        }
+      }
+    },
+    {
+      "action_id": "reindex",
+      "description": "Ponovo indeksiraj dokumente u dozvoljenim Vault izvorima.",
+      "expose_to_agent": true,
+      "cli_args_template": [
+        "reindex"
+      ],
+      "parameters": {}
+    }
+  ]
+}
