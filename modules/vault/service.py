@@ -133,13 +133,14 @@ def prepare_cuda_dll_paths():
             dll_path = str(dll_dir.resolve())
             if dll_path not in existing_path:
                 existing_path.insert(0, dll_path)
+            registered.append(dll_path)
             if hasattr(os, "add_dll_directory") and dll_path not in _WHISPER_DLL_PATHS:
                 try:
                     _WHISPER_DLL_HANDLES.append(os.add_dll_directory(dll_path))
                     _WHISPER_DLL_PATHS.add(dll_path)
                 except OSError:
-                    continue
-            registered.append(dll_path)
+                    # Keep PATH as a fallback if the explicit DLL registration fails.
+                    pass
 
     if registered:
         os.environ["PATH"] = os.pathsep.join(existing_path)
