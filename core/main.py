@@ -1077,11 +1077,14 @@ async def vault_transcribe(payload: dict, user: dict = Depends(require_active_us
         raise HTTPException(400, "Transkripcija je podržana samo za audio/video fajlove")
     try:
         result = await asyncio.to_thread(vault_service.transcribe_file, source["id"], target)
-        if result.get("error"):
-            return {"status": "error", "message": result["error"], "content": result.get("content", "")}
+        if not result or result.get("error") or not result.get("indexed"):
+            error = (result or {}).get("error") or (result or {}).get("message") or "Transkripcija nije završena."
+            return {"status": "error", "message": str(error), "content": (result or {}).get("content", "")}
         return {"status": "ok", "message": "Transkripcija je završena", "content": result.get("content", "")}
-    except (ValueError, OSError) as exc:
-        raise HTTPException(400, str(exc))
+    except Exception as exc:
+        error = str(exc) or exc.__class__.__name__
+        print(f"[Vault] API transkripcija nije uspjela za '{target}': {error}")
+        return {"status": "error", "message": f"Transkripcija nije uspjela: {error}", "content": ""}
 
 
 @app.post("/api/vault/file")

@@ -12,7 +12,10 @@ VIDEO_EXTENSIONS = {".mp4", ".mkv", ".webm"}
 MEDIA_EXTENSIONS = AUDIO_EXTENSIONS | VIDEO_EXTENSIONS
 SUPPORTED = {".md", ".txt", ".pdf", ".docx", ".xlsx"} | MEDIA_EXTENSIONS
 _WHISPER_MODEL = None
+_WHISPER_DEVICE = None
 _WHISPER_MODEL_LOCK = threading.Lock()
+_WHISPER_DLL_HANDLES = []
+_WHISPER_DLL_PATHS = set()
 IGNORED_DIRS = {".obsidian", ".git", ".trash"}
 
 
@@ -100,30 +103,116 @@ def extract_text(path):
     raise ValueError("Nepodržan format fajla")
 
 
-def _get_whisper_model():
-    global _WHISPER_MODEL
-    if _WHISPER_MODEL is not None:
-        return _WHISPER_MODEL
+def prepare_cuda_dll_paths():
+    """Register NVIDIA wheel DLL folders before importing CTranslate2 on Windows."""
+    if os.name != "nt":
+        return []
+
+    import site
+    import sys
+
+    package_roots = set()
+    for entry in getattr(site, "getsitepackages", lambda: [])():
+        package_roots.add(Path(entry))
+    package_roots.add(Path(sys.prefix) / "Lib" / "site-packages")
+    try:
+        user_site = site.getusersitepackages()
+        if user_site:
+            package_roots.add(Path(user_site))
+    except (AttributeError, OSError):
+        pass
+
+    registered = []
+    dll_packages = ("cublas", "cudnn", "cuda_runtime")
+    existing_path = os.environ.get("PATH", "").split(os.pathsep)
+    for package_root in package_roots:
+        for package in dll_packages:
+            dll_dir = package_root / "nvidia" / package / "bin"
+            if not dll_dir.is_dir():
+                continue
+            dll_path = str(dll_dir.resolve())
+            if dll_path not in existing_path:
+                existing_path.insert(0, dll_path)
+            if hasattr(os, "add_dll_directory") and dll_path not in _WHISPER_DLL_PATHS:
+                try:
+                    _WHISPER_DLL_HANDLES.append(os.add_dll_directory(dll_path))
+                    _WHISPER_DLL_PATHS.add(dll_path)
+                except OSError:
+                    continue
+            registered.append(dll_path)
+
+    if registered:
+        os.environ["PATH"] = os.pathsep.join(existing_path)
+    return registered
+
+
+def _get_whisper_model(force_cpu=False):
+    global _WHISPER_MODEL, _WHISPER_DEVICE
     with _WHISPER_MODEL_LOCK:
-        if _WHISPER_MODEL is not None:
+        if _WHISPER_MODEL is not None and (not force_cpu or _WHISPER_DEVICE == "cpu"):
             return _WHISPER_MODEL
+        if force_cpu:
+            _WHISPER_MODEL = None
+            _WHISPER_DEVICE = None
+
+        prepare_cuda_dll_paths()
         try:
             from faster_whisper import WhisperModel
         except Exception as exc:
-            raise RuntimeError("faster-whisper nije instaliran ili se ne može učitati. Instalirajte requirements.txt pa ponovite transkripciju.") from exc
-        device, compute_type = "cpu", "int8"
-        try:
-            import ctranslate2
-            if ctranslate2.get_cuda_device_count() > 0:
-                device, compute_type = "cuda", "float16"
-        except Exception:
-            pass
+            raise RuntimeError("faster-whisper nije instaliran ili se ne može učitati. Provjerite requirements.txt i CUDA DLL zavisnosti.") from exc
+
         model_name = os.environ.get("SENNA_WHISPER_MODEL", "small").strip() or "small"
+        if not force_cpu:
+            try:
+                import ctranslate2
+                if ctranslate2.get_cuda_device_count() > 0:
+                    try:
+                        _WHISPER_MODEL = WhisperModel(model_name, device="cuda", compute_type="float16")
+                        _WHISPER_DEVICE = "cuda"
+                        return _WHISPER_MODEL
+                    except Exception as exc:
+                        print(f"[Vault] CUDA Whisper nije dostupan; prelazak na CPU: {exc}")
+            except Exception as exc:
+                print(f"[Vault] CUDA nije dostupna; prelazak na CPU: {exc}")
+
         try:
-            _WHISPER_MODEL = WhisperModel(model_name, device=device, compute_type=compute_type)
+            _WHISPER_MODEL = WhisperModel(model_name, device="cpu", compute_type="int8")
+            _WHISPER_DEVICE = "cpu"
         except Exception as exc:
-            raise RuntimeError(f"Whisper model '{model_name}' nije moguće pokrenuti na {device}: {exc}") from exc
+            _WHISPER_MODEL = None
+            _WHISPER_DEVICE = None
+            raise RuntimeError(f"Whisper model '{model_name}' nije moguće pokrenuti ni na CPU: {exc}") from exc
     return _WHISPER_MODEL
+
+
+def _transcribe_audio_array(audio_array):
+    global _WHISPER_MODEL, _WHISPER_DEVICE
+
+    def collect_segments(model):
+        segments, _info = model.transcribe(audio_array, beam_size=5, vad_filter=True)
+        transcript = []
+        for segment in segments:
+            text = str(getattr(segment, "text", "") or "").strip()
+            if not text:
+                continue
+            seconds = max(0, int(float(getattr(segment, "start", 0) or 0)))
+            transcript.append(f"[{seconds // 60:02d}:{seconds % 60:02d}] {text}")
+        return "\n".join(transcript) if transcript else "[Transkripcija završena: govor nije detektovan.]"
+
+    model = _get_whisper_model()
+    try:
+        return collect_segments(model)
+    except Exception as exc:
+        if _WHISPER_DEVICE != "cuda":
+            raise
+        print(f"[Vault] CUDA transkripcija nije uspjela; ponovni pokušaj na CPU: {exc}")
+        import gc
+        with _WHISPER_MODEL_LOCK:
+            _WHISPER_MODEL = None
+            _WHISPER_DEVICE = None
+        gc.collect()
+        cpu_model = _get_whisper_model(force_cpu=True)
+        return collect_segments(cpu_model)
 
 
 def _decode_audio_to_numpy(path):
@@ -165,16 +254,7 @@ def _decode_audio_to_numpy(path):
 
 def transcribe_media(path):
     audio_array = _decode_audio_to_numpy(path)
-    model = _get_whisper_model()
-    segments, _info = model.transcribe(audio_array, beam_size=5, vad_filter=True)
-    transcript = []
-    for segment in segments:
-        text = str(getattr(segment, "text", "") or "").strip()
-        if not text:
-            continue
-        seconds = max(0, int(float(getattr(segment, "start", 0) or 0)))
-        transcript.append(f"[{seconds // 60:02d}:{seconds % 60:02d}] {text}")
-    return "\n".join(transcript) if transcript else "[Transkripcija završena: govor nije detektovan.]"
+    return _transcribe_audio_array(audio_array)
 
 
 def store_transcript(source_id, path, content):

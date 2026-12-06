@@ -533,6 +533,7 @@
     $("vault-upload-new-folder").hidden=true;
   }
   async function openUploadModal(defaultFolder=""){
+    defaultFolder=typeof defaultFolder==="string"?defaultFolder:"";
     if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
     await loadFiles();$("vault-upload-form").reset();fillUploadFolders();$("vault-upload-status").textContent="";
     if(defaultFolder&&[...$("vault-upload-folder").options].some(option=>option.value===defaultFolder))$("vault-upload-folder").value=defaultFolder;
@@ -544,6 +545,7 @@
     [...new Set(state.folders||[])].sort((a,b)=>a.localeCompare(b)).forEach(folder=>{const option=document.createElement("option");option.value=folder;option.textContent=folder;select.appendChild(option);});
   }
   function openFolderModal(parent=""){
+    parent=typeof parent==="string"?parent:"";
     if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
     fillFolderParents();$("vault-folder-form").reset();$("vault-folder-parent").value=parent;showModal("vault-folder-modal");$("vault-folder-name").focus();
   }
@@ -596,6 +598,7 @@
     }catch(error){message(error.message);}
   }
   async function newNote(defaultFolder=""){
+    defaultFolder=typeof defaultFolder==="string"?defaultFolder:"";
     if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
     try{
       const data=await api("/api/vault/templates?source_id="+encodeURIComponent($("vault-source-select").value));state.templates=data.templates||[];
@@ -823,7 +826,7 @@
   $("vault-collapse-all").addEventListener("click",()=>{state.openFolders.clear();renderFiles(state.files,false);});
   $("vault-edit").addEventListener("click",beginEdit);$("vault-cancel-edit").addEventListener("click",cancelEdit);
   document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"&&state.editMode){event.preventDefault();saveFile();}});
-  $("vault-new-note").addEventListener("click",newNote);
+  $("vault-new-note").addEventListener("click",()=>newNote(""));
   $("vault-note-form").addEventListener("submit",createNote);
   $("vault-rename").addEventListener("click",()=>openRename(state.activeFile));
   $("vault-rename-form").addEventListener("submit",renameFile);
@@ -869,7 +872,7 @@
   $("vault-trash-toggle").addEventListener("click",()=>{$("vault-trash-list").hidden=!$("vault-trash-list").hidden;});
   $("vault-restore-create").addEventListener("click",()=>{if(state.restoreTarget)restoreTrash(state.restoreTarget,"create_original");});
   $("vault-restore-custom").addEventListener("click",()=>{if(state.restoreTarget)restoreTrash(state.restoreTarget,"custom",$("vault-restore-target").value);});
-  $("vault-upload-button").addEventListener("click",openUploadModal);
+  $("vault-upload-button").addEventListener("click",()=>openUploadModal(""));
   $("vault-upload-folder").addEventListener("change",event=>{$("vault-upload-new-folder").hidden=event.target.value!=="__new__";});
   $("vault-upload-form").addEventListener("submit",event=>{
     event.preventDefault();const file=$("vault-upload-file").files[0];if(!file){message("Odaberi fajl.");return;}

@@ -180,3 +180,10 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - Kanta prikazuje obrisane fajlove/foldere, originalnu lokaciju i preostale dane. Desni klik nudi Restore, Cut, Delete i Properties. Cut se završava sa Paste here na Rootu ili odabranom folderu.
 - Vraćanje na originalnu lokaciju traži izbor ako roditeljski folder nedostaje; korisnik može kreirati originalnu putanju ili izabrati drugi postojeći folder. Uspješno vraćanje briše zapis iz `vault_trash` i reindeksira izvor.
 - Brisanje nepraznog foldera prikazuje broj fajlova i podfoldera koji se premještaju u Kantu. Root kontekstni meni nudi New folder, New note, Upload file i Paste here. Premještanje u root koristi vrijednost `/` bez HTML `required` validacije.
+
+## Vault — Windows CUDA i pouzdanost transkripcije
+
+- Na Windowsu `modules/vault/service.py` prije importa `faster-whisper` / `ctranslate2` registruje postojeće `nvidia/cublas/bin`, `nvidia/cudnn/bin` i `nvidia/cuda_runtime/bin` direktorije preko `os.add_dll_directory()` i `PATH`. DLL handle-i se čuvaju tokom rada procesa.
+- Whisper prvo pokušava CUDA (`float16`); neuspjeh pri učitavanju ili izvršavanju CUDA modela automatski ponavlja transkripciju na CPU (`int8`). CLI i API koriste zajedničku implementaciju.
+- `POST /api/vault/transcribe` izvršava posao u `asyncio.to_thread` i vraća završni `status: error` sa porukom i sadržajem greške za neočekivane izuzetke, umjesto da zahtjev ostane bez konačnog odgovora.
+- Dugme **Nova bilješka** i ostali modalni ulazi odbacuju event objekte kao vrijednosti foldera; click callback-i za novu bilješku i upload eksplicitno šalju prazan string.

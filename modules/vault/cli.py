@@ -112,17 +112,8 @@ def command_transcribe(file_path):
         if not path.is_file() or path.suffix.lower() not in service.MEDIA_EXTENSIONS:
             continue
         try:
-            audio_array = decode_audio_to_numpy(str(path))
-            model = service._get_whisper_model()
-            segments, _info = model.transcribe(audio_array, beam_size=5, vad_filter=True)
-            transcript = []
-            for segment in segments:
-                text = str(getattr(segment, "text", "") or "").strip()
-                if not text:
-                    continue
-                seconds = max(0, int(float(getattr(segment, "start", 0) or 0)))
-                transcript.append(f"[{seconds // 60:02d}:{seconds % 60:02d}] {text}")
-            content = "\n".join(transcript) if transcript else "[Transkripcija završena: govor nije detektovan.]"
+            service.prepare_cuda_dll_paths()
+            content = service.transcribe_media(path)
             service.store_transcript(source["id"], path, content)
             output({"status": "ok", "path": str(path), "message": "Transkripcija završena", "content": content})
             return True
