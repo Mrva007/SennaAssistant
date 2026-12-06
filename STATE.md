@@ -1,6 +1,6 @@
 # SennaAssistant — stanje repozitorija
 
-**Stanje:** 2026-12-05  
+**Stanje:** 2026-12-06  
 **Izvor istine:** grana `main`, repozitorij `Mrva007/SennaAssistant`.
 
 ## Arhitektura
