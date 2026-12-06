@@ -113,9 +113,11 @@ def command_transcribe(file_path):
             continue
         try:
             service.prepare_cuda_dll_paths()
-            content = service.transcribe_media(path)
-            service.store_transcript(source["id"], path, content)
-            output({"status": "ok", "path": str(path), "message": "Transkripcija završena", "content": content})
+            transcription = service.transcribe_media_with_segments(path)
+            content = transcription["text"]
+            segments = transcription["segments"]
+            service.store_transcript(source["id"], path, content, segments)
+            output({"status": "ok", "path": str(path), "message": "Transkripcija završena", "content": content, "text": content, "segments": segments})
             return True
         except Exception as exc:
             output({"status": "error", "path": str(path), "message": str(exc) if isinstance(exc, (ValueError, RuntimeError)) else f"Transkripcija nije uspjela: {exc}"})

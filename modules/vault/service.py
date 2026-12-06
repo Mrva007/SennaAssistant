@@ -190,15 +190,16 @@ def _transcribe_audio_array(audio_array):
     global _WHISPER_MODEL, _WHISPER_DEVICE
 
     def collect_segments(model):
-        segments, _info = model.transcribe(audio_array, beam_size=5, vad_filter=True)
-        transcript = []
-        for segment in segments:
+        raw_segments, _info = model.transcribe(audio_array, beam_size=5, vad_filter=True)
+        segments = []
+        for segment in raw_segments:
             text = str(getattr(segment, "text", "") or "").strip()
             if not text:
                 continue
-            seconds = max(0, int(float(getattr(segment, "start", 0) or 0)))
-            transcript.append(f"[{seconds // 60:02d}:{seconds % 60:02d}] {text}")
-        return "\n".join(transcript) if transcript else "[Transkripcija završena: govor nije detektovan.]"
+            start = max(0.0, float(getattr(segment, "start", 0.0) or 0.0))
+            end = max(start, float(getattr(segment, "end", start) or start))
+            segments.append({"start": round(start, 2), "end": round(end, 2), "text": text})
+        return {"text": " ".join(item["text"] for item in segments), "segments": segments}
 
     model = _get_whisper_model()
     try:
@@ -253,12 +254,16 @@ def _decode_audio_to_numpy(path):
     return np.concatenate(chunks).astype(np.float32, copy=False)
 
 
-def transcribe_media(path):
+def transcribe_media_with_segments(path):
     audio_array = _decode_audio_to_numpy(path)
     return _transcribe_audio_array(audio_array)
 
 
-def store_transcript(source_id, path, content):
+def transcribe_media(path):
+    return transcribe_media_with_segments(path)["text"]
+
+
+def store_transcript(source_id, path, content, segments=None):
     path = Path(path).resolve()
     if not path.is_file() or path.suffix.lower() not in MEDIA_EXTENSIONS:
         raise ValueError("Neispravan media fajl")
@@ -269,15 +274,17 @@ def store_transcript(source_id, path, content):
         conn.execute("INSERT INTO vault_fts(path,source_id,title,content) VALUES(?,?,?,?)",
                      (full_path, source_id, path.stem, content))
         conn.execute(
-            """INSERT INTO vault_files(path,source_id,mtime,ext) VALUES(?,?,?,?)
+            """INSERT INTO vault_files(path,source_id,mtime,ext,transcript_segments) VALUES(?,?,?,?,?)
                ON CONFLICT(path) DO UPDATE SET source_id=excluded.source_id,
-               mtime=excluded.mtime,ext=excluded.ext""",
-            (full_path, source_id, path.stat().st_mtime, path.suffix.lower()),
+               mtime=excluded.mtime,ext=excluded.ext,
+               transcript_segments=excluded.transcript_segments""",
+            (full_path, source_id, path.stat().st_mtime, path.suffix.lower(),
+             json.dumps(segments or [], ensure_ascii=False) if path.suffix.lower() in MEDIA_EXTENSIONS else None),
         )
         conn.commit()
     finally:
         conn.close()
-    return {"indexed": True, "error": None, "content": content}
+    return {"indexed": True, "error": None, "content": content, "segments": segments or []}
 
 
 def index_path(source_id, path):
@@ -303,9 +310,12 @@ def index_one(conn, source_id, path):
     if ext not in SUPPORTED or not path.is_file():
         return False
     error = None
+    segments = []
     if ext in MEDIA_EXTENSIONS:
         try:
-            content = transcribe_media(path)
+            transcription = transcribe_media_with_segments(path)
+            content = transcription["text"]
+            segments = transcription["segments"]
         except Exception as exc:
             error = str(exc)
             content = f"[Transkripcija nije uspjela] {error}"
@@ -316,12 +326,14 @@ def index_one(conn, source_id, path):
     conn.execute("DELETE FROM vault_fts WHERE path=?", (full_path,))
     conn.execute("INSERT INTO vault_fts(path,source_id,title,content) VALUES(?,?,?,?)", (full_path, source_id, path.stem, content))
     conn.execute(
-        """INSERT INTO vault_files(path,source_id,mtime,ext) VALUES(?,?,?,?)
+        """INSERT INTO vault_files(path,source_id,mtime,ext,transcript_segments) VALUES(?,?,?,?,?)
            ON CONFLICT(path) DO UPDATE SET source_id=excluded.source_id,
-           mtime=excluded.mtime,ext=excluded.ext""",
-        (full_path, source_id, path.stat().st_mtime, ext),
+           mtime=excluded.mtime,ext=excluded.ext,
+           transcript_segments=excluded.transcript_segments""",
+        (full_path, source_id, path.stat().st_mtime, ext,
+         json.dumps(segments, ensure_ascii=False) if ext in MEDIA_EXTENSIONS else None),
     )
-    return {"indexed": True, "error": error, "content": content}
+    return {"indexed": True, "error": error, "content": content, "segments": segments}
 
 
 def ensure_templates(source):

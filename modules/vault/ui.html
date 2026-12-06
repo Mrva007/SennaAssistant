@@ -181,6 +181,16 @@
 .vault-media-player:where(video){aspect-ratio:16/9;object-fit:contain}
 .vault-transcript-heading{margin:18px 0 8px;font-size:1rem;color:var(--text)}
 .vault-transcript{margin:0;padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--raised);color:var(--text);font:.88rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.vault-transcript-lines{position:relative;max-height:340px;overflow-y:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--raised);scroll-behavior:smooth}
+.vault-transcript-line{display:flex;align-items:flex-start;gap:12px;width:100%;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:var(--muted);text-align:left;font:inherit;line-height:1.55;cursor:pointer;transition:background .16s ease,color .16s ease}
+.vault-transcript-line:hover{background:var(--panel);color:var(--text)}
+.vault-transcript-line.active{background:var(--panel);color:var(--accent);font-weight:700}
+.vault-transcript-line:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.vault-transcript-time{flex:0 0 auto;color:var(--muted);font:.72rem/1.8 ui-monospace,SFMono-Regular,Consolas,monospace}
+.vault-transcript-line.active .vault-transcript-time{color:var(--accent)}
+.vault-transcript-line-text{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.vault-transcript-note{margin:8px 0 0;color:var(--muted);font-size:.78rem}
+.vault-transcript-follow{margin-top:8px}
 .vault-media-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px}
 .vault-media-status{color:var(--muted);font-size:.8rem}
 .vault-media-actions button:disabled{opacity:.6;cursor:wait}
@@ -365,8 +375,66 @@
     const heading=document.createElement("h3");heading.className="vault-transcript-heading";heading.textContent=Senna.t("vault.transcript")||"Transkript";preview.appendChild(heading);
     let transcriptText=String(file.content||"").trim();
     if(!transcriptText||/transkript još nije dostupan|transkripcija nije uspjela/i.test(transcriptText))transcriptText="";
-    const transcript=document.createElement("pre");transcript.className="vault-transcript";
-    transcript.textContent=transcriptText||(Senna.t("vault.transcript_unavailable")||"Transkript još nije dostupan. Pokreni transkripciju ponovo.");preview.appendChild(transcript);
+    const segments=Array.isArray(file.transcript_segments)?file.transcript_segments.filter(item=>item&&Number.isFinite(Number(item.start))&&Number.isFinite(Number(item.end))&&String(item.text||"").trim()):[];
+    let transcriptLines=null,followButton=null,activeLine=null,autoFollow=true,resumeTimer=null;
+    const formatTime=value=>{const seconds=Math.max(0,Math.floor(Number(value)||0));return "["+String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+"]";};
+    const scrollActive=()=>{
+      if(!transcriptLines||!activeLine)return;
+      const top=activeLine.offsetTop-transcriptLines.offsetTop-(transcriptLines.clientHeight/2)+(activeLine.offsetHeight/2);
+      transcriptLines.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+    };
+    const isActiveVisible=()=>{
+      if(!transcriptLines||!activeLine)return true;
+      const outer=transcriptLines.getBoundingClientRect(),inner=activeLine.getBoundingClientRect();
+      return inner.top>=outer.top&&inner.bottom<=outer.bottom;
+    };
+    const updateFollowButton=()=>{if(followButton)followButton.hidden=autoFollow||!activeLine||isActiveVisible();};
+    const updateActive=forceScroll=>{
+      if(!transcriptLines)return;
+      const time=Number(player.currentTime)||0;
+      const next=segments.findIndex(segment=>time>=Number(segment.start)&&time<=Number(segment.end));
+      const nextLine=next>=0?transcriptLines.children[next]:null;
+      if(nextLine!==activeLine){
+        if(activeLine)activeLine.classList.remove("active");
+        activeLine=nextLine;
+        if(activeLine)activeLine.classList.add("active");
+        if(autoFollow&&activeLine)scrollActive();
+      }else if(forceScroll&&autoFollow&&activeLine){scrollActive();}
+      updateFollowButton();
+    };
+    if(segments.length){
+      transcriptLines=document.createElement("div");transcriptLines.className="vault-transcript-lines";transcriptLines.setAttribute("aria-label","Sinhronizovani transkript");
+      segments.forEach(segment=>{
+        const line=document.createElement("button");line.type="button";line.className="vault-transcript-line";
+        line.dataset.start=String(Number(segment.start));line.dataset.end=String(Number(segment.end));
+        const timestamp=document.createElement("span");timestamp.className="vault-transcript-time";timestamp.textContent=formatTime(segment.start);
+        const text=document.createElement("span");text.className="vault-transcript-line-text";text.textContent=String(segment.text).trim();
+        line.append(timestamp,text);
+        line.addEventListener("click",()=>{player.currentTime=Number(segment.start);const playback=player.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});updateActive(true);});
+        transcriptLines.appendChild(line);
+      });
+      preview.appendChild(transcriptLines);
+      followButton=document.createElement("button");followButton.type="button";followButton.className="btn vault-transcript-follow";followButton.textContent="Nastavi praćenje";followButton.hidden=true;
+      followButton.addEventListener("click",()=>{autoFollow=true;if(resumeTimer){clearTimeout(resumeTimer);resumeTimer=null;}updateActive(true);updateFollowButton();});
+      preview.appendChild(followButton);
+      const pauseAutoFollow=()=>{
+        autoFollow=false;
+        if(resumeTimer)clearTimeout(resumeTimer);
+        resumeTimer=setTimeout(()=>{autoFollow=true;resumeTimer=null;updateActive(true);updateFollowButton();},4000);
+        updateFollowButton();
+      };
+      transcriptLines.addEventListener("wheel",pauseAutoFollow,{passive:true});
+      transcriptLines.addEventListener("touchstart",pauseAutoFollow,{passive:true});
+      player.addEventListener("timeupdate",()=>updateActive(false));
+      player.addEventListener("seeked",()=>updateActive(true));
+      player.addEventListener("loadedmetadata",()=>updateActive(true));
+    }else{
+      const transcript=document.createElement("pre");transcript.className="vault-transcript";
+      transcript.textContent=transcriptText||(Senna.t("vault.transcript_unavailable")||"Transkript još nije dostupan. Pokreni transkripciju ponovo.");preview.appendChild(transcript);
+      if(transcriptText){
+        const note=document.createElement("p");note.className="vault-transcript-note";note.textContent="Ovaj transkript nema vremenske oznake. Klikni na „Transkribuj ponovo“ da dobiješ sinhronizovani prikaz.";preview.appendChild(note);
+      }
+    }
     const actions=document.createElement("div");actions.className="vault-media-actions";
     if(transcriptText){
       const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent=Senna.t("vault.copy_transcript")||"Kopiraj transkript";

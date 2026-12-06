@@ -1047,9 +1047,23 @@ def vault_read_file(path: str, user: dict = Depends(require_active_user)):
             content = vault_service.indexed_content(str(target))
             if content is None:
                 content = vault_service.extract_text(target)
+        transcript_segments = []
+        if target.suffix.lower() in vault_service.MEDIA_EXTENSIONS:
+            conn = get_db()
+            try:
+                row = conn.execute("SELECT transcript_segments FROM vault_files WHERE path=?", (str(target.resolve()),)).fetchone()
+            finally:
+                conn.close()
+            if row and row["transcript_segments"]:
+                try:
+                    parsed = json.loads(row["transcript_segments"])
+                    transcript_segments = parsed if isinstance(parsed, list) else []
+                except (TypeError, ValueError):
+                    transcript_segments = []
         return {
             "status": "ok", "path": str(target), "source_id": source["id"],
             "name": target.name, "ext": target.suffix.lower(), "content": content,
+            "transcript_segments": transcript_segments,
             "editable": target.suffix.lower() in (".md", ".txt"),
         }
     except (OSError, ValueError) as exc:
@@ -1080,7 +1094,7 @@ async def vault_transcribe(payload: dict, user: dict = Depends(require_active_us
         if not result or result.get("error") or not result.get("indexed"):
             error = (result or {}).get("error") or (result or {}).get("message") or "Transkripcija nije završena."
             return {"status": "error", "message": str(error), "content": (result or {}).get("content", "")}
-        return {"status": "ok", "message": "Transkripcija je završena", "content": result.get("content", "")}
+        return {"status": "ok", "message": "Transkripcija je završena", "content": result.get("content", ""), "text": result.get("content", ""), "segments": result.get("segments", [])}
     except Exception as exc:
         error = str(exc) or exc.__class__.__name__
         print(f"[Vault] API transkripcija nije uspjela za '{target}': {error}")

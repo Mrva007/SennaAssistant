@@ -85,6 +85,10 @@ def init_db():
       USING fts5(path UNINDEXED, source_id UNINDEXED, title, content);
     """)
 
+    vault_file_columns = {row["name"] for row in conn.execute("PRAGMA table_info(vault_files)").fetchall()}
+    if "transcript_segments" not in vault_file_columns:
+        conn.execute("ALTER TABLE vault_files ADD COLUMN transcript_segments TEXT")
+
     vault_root = Path(__file__).resolve().parent.parent / "data" / "storage" / "vault"
     vault_root.mkdir(parents=True, exist_ok=True)
     if conn.execute("SELECT COUNT(*) FROM vault_sources").fetchone()[0] == 0:

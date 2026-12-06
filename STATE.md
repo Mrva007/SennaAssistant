@@ -187,3 +187,10 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - Whisper prvo pokušava CUDA (`float16`); neuspjeh pri učitavanju ili izvršavanju CUDA modela automatski ponavlja transkripciju na CPU (`int8`). CLI i API koriste zajedničku implementaciju.
 - `POST /api/vault/transcribe` izvršava posao u `asyncio.to_thread` i vraća završni `status: error` sa porukom i sadržajem greške za neočekivane izuzetke, umjesto da zahtjev ostane bez konačnog odgovora.
 - Dugme **Nova bilješka** i ostali modalni ulazi odbacuju event objekte kao vrijednosti foldera; click callback-i za novu bilješku i upload eksplicitno šalju prazan string.
+
+## Vault — sinhronizovani audio/video transkript
+
+- `vault_files.transcript_segments` čuva JSON listu vremenskih segmenata (`start`, `end`, `text`); `core/database.py` dodaje kolonu postojećim bazama sigurnom migracijom provjerom `PRAGMA table_info`.
+- Transkripcija koristi `faster-whisper` sa `vad_filter=True`; čisti spojeni tekst ostaje u `vault_fts` za FTS5 pretragu, dok CLI JSON i API detalji fajla vraćaju i segmente. Stariji zapisi bez vremenskih oznaka vraćaju praznu listu.
+- Audio/video pregled prikazuje vremenski označene interaktivne redove, prati aktivni segment tokom reprodukcije i seek-a, automatski skroluje unutar transkript panela, pauzira praćenje na 4 sekunde nakon ručnog skrolovanja i omogućava klik na red za skok/reprodukciju.
+- Stariji transkripti bez segmenata zadržavaju običan tekstualni prikaz i objašnjenje da ponovna transkripcija generiše sinhronizovani prikaz.
