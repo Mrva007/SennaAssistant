@@ -17,7 +17,7 @@
     <aside class="vault-sidebar">
       <div class="vault-sidebar-head"><strong id="vault-list-title">Fajlovi</strong><div class="vault-tree-tools"><span id="vault-file-count">0</span><button class="vault-tree-tool" id="vault-expand-all" type="button" data-i18n-title="vault.expand_all" title="Raširi sve" aria-label="Raširi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8M12 8v8"/></svg></button><button class="vault-tree-tool" id="vault-collapse-all" type="button" data-i18n-title="vault.collapse_all" title="Skupi sve" aria-label="Skupi sve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 12h8"/></svg></button><button class="vault-tree-tool" id="vault-new-folder" type="button" title="Novi folder" aria-label="Novi folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v6M9 14h6"/></svg></button></div></div>
       <div id="vault-file-list" class="vault-file-list"><p class="vault-muted">Učitavanje...</p></div>
-      <section class="vault-trash-section"><button id="vault-trash-toggle" class="vault-trash-toggle" type="button"><span>▣ Kanta za smeće</span><strong id="vault-trash-count">0</strong></button><div id="vault-trash-list" class="vault-trash-list" hidden></div></section>
+      <section id="vault-trash-section" class="vault-trash-section"><button id="vault-trash-toggle" class="vault-trash-toggle" type="button"><span class="vault-trash-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>Kanta za smeće</span><strong id="vault-trash-count">0</strong></button><div id="vault-trash-list" class="vault-trash-list" hidden></div></section>
     </aside>
     <main class="vault-document">
       <div class="vault-document-head">
@@ -69,12 +69,13 @@
     <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-folder-rename-modal">Odustani</button><button class="btn primary" type="submit">Sačuvaj naziv</button></div>
   </form></div>
   <div id="vault-upload-modal" class="vault-modal" hidden><form id="vault-upload-form" class="vault-modal-card vault-compact-modal">
-    <div class="vault-modal-head"><h3>Upload fajla</h3><button class="icon-button" type="button" data-close-modal="vault-upload-modal" aria-label="Zatvori">×</button></div>
+    <div class="vault-modal-head"><h3>Upload fajla</h3><button class="icon-button" id="vault-upload-close" type="button" data-close-modal="vault-upload-modal" aria-label="Zatvori">×</button></div>
     <label for="vault-upload-folder">Ciljni folder</label><select id="vault-upload-folder" required></select>
     <input id="vault-upload-new-folder" type="text" maxlength="240" placeholder="Naziv novog podfoldera" hidden>
     <label for="vault-upload-file">Odaberi fajl</label><input id="vault-upload-file" type="file" accept=".md,.txt,.pdf,.docx,.xlsx,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.mkv,.webm" required>
     <p id="vault-upload-status" class="vault-media-status" role="status"></p>
-    <div class="vault-modal-actions"><button class="btn" type="button" data-close-modal="vault-upload-modal">Odustani</button><button class="btn primary" id="vault-upload-submit" type="submit">Pokreni upload</button></div>
+    <div id="vault-upload-progress" class="vault-upload-progress" hidden><p id="vault-upload-progress-status" role="status" aria-live="polite">Priprema uploada...</p><div id="vault-upload-progress-track" class="vault-upload-progress-track" role="progressbar" aria-label="Napredak slanja fajla" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="vault-upload-progress-fill"></span></div></div>
+    <div class="vault-modal-actions"><button class="btn" id="vault-upload-cancel" type="button" data-close-modal="vault-upload-modal">Odustani</button><button class="btn primary" id="vault-upload-submit" type="submit">Pokreni upload</button></div>
   </form></div>
   <div id="vault-note-modal" class="vault-modal" hidden><form id="vault-note-form" class="vault-modal-card vault-compact-modal">
     <div class="vault-modal-head"><h3 data-i18n="vault.new_note">Nova bilješka</h3><button class="icon-button" type="button" data-close-modal="vault-note-modal" aria-label="Zatvori">×</button></div>
@@ -143,8 +144,8 @@
 .vault-toolbar-controls{display:flex;align-items:center;gap:7px;flex:1;justify-content:flex-end;min-width:0}.vault-toolbar-controls select{max-width:180px}.vault-toolbar-controls input[type=search]{max-width:280px}.vault-toolbar-controls .btn{white-space:nowrap;padding:8px 10px;font-size:.8rem}
 .vault-layout{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:14px;flex:1;min-height:480px}
 .vault-sidebar,.vault-document{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.vault-sidebar{display:flex;flex-direction:column}.vault-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--border)}.vault-sidebar-head span{font-size:.75rem;color:var(--muted)}
-.vault-file-list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:3px}.vault-trash-section{border-top:1px solid var(--border);padding:8px}.vault-trash-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-trash-toggle:hover{background:var(--raised)}.vault-trash-toggle strong{font-size:.75rem;color:var(--muted);background:var(--raised);border-radius:20px;padding:2px 8px}.vault-trash-list{display:flex;flex-direction:column;gap:3px;padding:4px}.vault-trash-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-radius:7px;color:var(--text);background:transparent;border:0;text-align:left;width:100%}.vault-trash-item:hover{background:var(--raised)}.vault-trash-item small{display:block;color:var(--muted);font-size:.72rem}.vault-trash-warning{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--raised);color:var(--text);margin:10px 0}.vault-file-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-file-item:hover,.vault-file-item.active{background:var(--raised)}.vault-file-item.active{box-shadow:inset 3px 0 var(--accent)}.vault-file-icon{flex:0 0 34px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--raised);font-size:.68rem;color:var(--accent);font-weight:700}.vault-file-label{min-width:0;display:flex;flex-direction:column;gap:3px}.vault-file-label strong{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vault-file-label small{font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vault-sidebar{display:flex;flex-direction:column;min-height:100%}.vault-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--border)}.vault-sidebar-head span{font-size:.75rem;color:var(--muted)}
+.vault-file-list{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:3px}.vault-trash-section{margin-top:auto;border-top:1px solid var(--border);padding:10px 8px 8px}.vault-trash-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer;transition:background .15s ease}.vault-trash-toggle:hover{background:var(--raised)}.vault-trash-label{display:inline-flex;align-items:center;gap:9px;color:inherit}.vault-trash-label svg{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.vault-trash-toggle strong{font-size:.75rem;color:var(--muted);background:var(--raised);border-radius:20px;padding:2px 8px}.vault-trash-list{display:flex;flex-direction:column;gap:3px;padding:4px}.vault-trash-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-radius:7px;color:var(--text);background:transparent;border:0;text-align:left;width:100%}.vault-trash-item:hover{background:var(--raised)}.vault-trash-item small{display:block;color:var(--muted);font-size:.72rem}.vault-trash-warning{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--raised);color:var(--text);margin:10px 0}.vault-file-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.vault-file-item:hover,.vault-file-item.active{background:var(--raised)}.vault-file-item.active{box-shadow:inset 3px 0 var(--accent)}.vault-file-icon{flex:0 0 34px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--raised);font-size:.68rem;color:var(--accent);font-weight:700}.vault-file-label{min-width:0;display:flex;flex-direction:column;gap:3px}.vault-file-label strong{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vault-file-label small{font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vault-tree-tools{display:flex;align-items:center;gap:5px}.vault-tree-tools>span{font-size:.75rem;color:var(--muted);margin-right:3px}
 .vault-tree-tool{display:inline-grid;place-items:center;width:28px;height:28px;padding:4px;border:1px solid var(--border);border-radius:7px;background:var(--raised);color:var(--text);cursor:pointer}.vault-tree-tool:hover{background:var(--panel);border-color:var(--accent)}.vault-tree-tool svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .vault-tree-folder{min-width:0}.vault-tree-folder-head{display:flex;align-items:center;gap:7px;width:100%;min-height:34px;padding:5px 7px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left;cursor:pointer}.vault-tree-folder-head:hover{background:var(--raised)}
@@ -170,7 +171,8 @@
 .vault-modal-card label{display:block;margin:10px 0 6px;color:var(--muted);font-size:.83rem}.vault-modal-card input,.vault-modal-card select{width:100%}.vault-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .vault-context-menu{position:fixed;z-index:80;min-width:150px;padding:5px;border:1px solid var(--border);border-radius:9px;background:var(--panel);box-shadow:var(--shadow)}
 .vault-context-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-radius:6px;background:transparent;color:var(--text);text-align:left;white-space:nowrap}.vault-context-menu button:hover{background:var(--raised)}.vault-context-icon{display:inline-grid;place-items:center;width:18px;color:var(--muted);font-size:1rem}.vault-properties-list{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:9px 14px;margin:0}.vault-properties-list dt{color:var(--muted);font-size:.82rem}.vault-properties-list dd{margin:0;overflow-wrap:anywhere;font-size:.84rem}.vault-context-menu button[data-context-action="delete"]{color:var(--danger)}.vault-tree-folder-head:focus-visible,.vault-file-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.vault-toast{position:fixed;right:24px;bottom:22px;z-index:70;max-width:min(440px,calc(100vw - 32px));padding:11px 15px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s ease,transform .18s ease}.vault-toast.visible{opacity:1;transform:translateY(0)}.vault-toast.error{border-color:var(--danger)}
+.vault-upload-progress{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--raised)}.vault-upload-progress p{margin:0 0 9px;color:var(--muted);font-size:.82rem;line-height:1.45}.vault-upload-progress-track{height:9px;overflow:hidden;border-radius:20px;background:var(--input);border:1px solid var(--border)}.vault-upload-progress-track>span{display:block;width:0;height:100%;border-radius:inherit;background:var(--accent);transition:width .12s linear}
+ .vault-toast{position:fixed;right:24px;bottom:22px;z-index:70;max-width:min(440px,calc(100vw - 32px));padding:11px 15px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s ease,transform .18s ease}.vault-toast.visible{opacity:1;transform:translateY(0)}.vault-toast.error{border-color:var(--danger)}
 
 @media(max-width:1100px){.vault-toolbar{align-items:flex-start;flex-direction:column}.vault-toolbar-controls{width:100%;justify-content:flex-start;flex-wrap:wrap}.vault-toolbar-controls input[type=search]{flex:1;min-width:180px}}
 @media(max-width:720px){.vault-layout{grid-template-columns:1fr;grid-template-rows:minmax(220px,35vh) minmax(400px,1fr)}.vault-sidebar{min-height:0}.vault-file-list{max-height:30vh}.vault-source-form{grid-template-columns:1fr}.vault-source-form h4,.vault-source-form button{grid-column:auto}.vault-source-admin-row{grid-template-columns:1fr 1fr}.vault-source-admin-row small{grid-column:1/-1}}
@@ -231,7 +233,7 @@
   const accessRestricted = $("vault-source-access").querySelector('option[value="restricted"]');
   if (accessAll) accessAll.textContent = Senna.t("vault.access_all");
   if (accessRestricted) accessRestricted.textContent = Senna.t("vault.access_restricted");
-  const state = {sources:[], files:[], folders:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, moveTarget:null, trashItems:[], trashContextItem:null, cutTrashId:null, restoreTarget:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
+  const state = {uploading:false, sources:[], files:[], folders:[], activeFile:null, searchResults:null, adminUsers:[], templates:[], renameTarget:null, confirmCallback:null, contextFile:null, moveTarget:null, trashItems:[], trashContextItem:null, cutTrashId:null, restoreTarget:null, openFolders:new Set(), knownFolders:new Set(), editMode:false, searchTimer:null};
   // Editor icon controls use translated native tooltips and accessible names.
   [["vault-save","vault.save"],["vault-rename","vault.rename"],["vault-delete","vault.delete"],["vault-edit","vault.edit"],["vault-cancel-edit","vault.preview"],["vault-expand-all","vault.expand_all"],["vault-collapse-all","vault.collapse_all"]].forEach(([id,key])=>{
     const label=Senna.t(key);
@@ -247,7 +249,7 @@
   };
   function closeContextMenu(){ $("vault-context-menu").hidden=true; state.contextFile=null; }
   function showModal(id){ closeContextMenu(); $(id).hidden=false; }
-  function closeModal(id){ $(id).hidden=true; }
+  function closeModal(id){ if(id==="vault-upload-modal"&&state.uploading)return; $(id).hidden=true; }
   function basename(path){ return String(path||"").replaceAll("\\","/").split("/").pop(); }
   function isMediaPath(path){return /\.(mp3|wav|m4a|ogg|flac|mp4|mkv|webm)$/i.test(String(path||""));}
   function positionContextMenu(event,actions){
@@ -269,7 +271,7 @@
       actions=[["new-folder","＋","New folder"],["new-note","▤","New note"],["upload","↑","Upload file"]];
       if(state.cutTrashId)actions.push(["paste","⇢","Paste here"]);
     }else{
-      actions=item.kind==="folder"?[["new-folder","＋","New folder"]]:[];
+      actions=item.kind==="folder"?[["new-folder","＋","New folder"],["upload","↑","Upload file"]]:[];
       actions.push(["open","↗",labels.open],["rename","✎",labels.rename],["move","⇢",labels.move],["delete","⌫",labels.delete],["properties","ⓘ",labels.properties]);
       if(item.kind==="folder"&&state.cutTrashId)actions.push(["paste","⇢","Paste here"]);
     }
@@ -603,7 +605,7 @@
   async function openUploadModal(defaultFolder=""){
     defaultFolder=typeof defaultFolder==="string"?defaultFolder:"";
     if(!$("vault-source-select").value){message("Prvo odaberi Vault izvor.");return;}
-    await loadFiles();$("vault-upload-form").reset();fillUploadFolders();$("vault-upload-status").textContent="";
+    await loadFiles();$("vault-upload-form").reset();fillUploadFolders();$("vault-upload-status").textContent="";$("vault-upload-progress").hidden=true;$("vault-upload-progress-status").textContent="Priprema uploada...";$("vault-upload-progress-track").setAttribute("aria-valuenow","0");$("vault-upload-progress-fill").style.width="0%";state.uploading=false;
     if(defaultFolder&&[...$("vault-upload-folder").options].some(option=>option.value===defaultFolder))$("vault-upload-folder").value=defaultFolder;
     showModal("vault-upload-modal");
   }
@@ -820,17 +822,35 @@
 
   async function uploadFile(file,subfolder=""){
     const form=new FormData();form.append("file",file);form.append("subfolder",subfolder);
-    const status=$("vault-upload-status"),submit=$("vault-upload-submit");
-    submit.disabled=true;status.textContent="Upload i indeksiranje u toku. Ako je audio/video, Whisper transkripcija se izvršava prije završetka.";
-    try{
-      const response=await fetch("/api/vault/upload?source_id="+encodeURIComponent($("vault-source-select").value),{method:"POST",credentials:"same-origin",body:form});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw Error(data.detail||"Upload nije uspio");
-      status.textContent=data.transcription_error?"Fajl je sačuvan, ali transkripcija nije uspjela: "+data.transcription_error:"Upload i indeksiranje su završeni.";
-      await loadFiles();await openFile(data.path);message("Fajl je dodan u Vault.");
-      if(!data.transcription_error)closeModal("vault-upload-modal");
-    }catch(error){status.textContent=error.message;message(error.message);}
-    finally{submit.disabled=false;}
+    const status=$("vault-upload-status"),progress=$("vault-upload-progress"),progressStatus=$("vault-upload-progress-status");
+    const track=$("vault-upload-progress-track"),fill=$("vault-upload-progress-fill");
+    const submit=$("vault-upload-submit"),cancel=$("vault-upload-cancel"),close=$("vault-upload-close");
+    state.uploading=true;progress.hidden=false;status.textContent="";progressStatus.textContent="Slanje fajla: 0%...";
+    track.setAttribute("aria-valuenow","0");fill.style.width="0%";
+    [submit,cancel,close].forEach(button=>button.disabled=true);
+    const xhr=new XMLHttpRequest();
+    const finishControls=()=>{state.uploading=false;[submit,cancel,close].forEach(button=>button.disabled=false);};
+    xhr.open("POST","/api/vault/upload?source_id="+encodeURIComponent($("vault-source-select").value),true);
+    xhr.withCredentials=true;
+    xhr.upload.addEventListener("progress",event=>{
+      if(!event.lengthComputable)return;
+      const percent=Math.min(100,Math.round(event.loaded/event.total*100));
+      fill.style.width=percent+"%";track.setAttribute("aria-valuenow",String(percent));
+      progressStatus.textContent=percent>=100?"Fajl poslan. Indeksiranje i obrada u toku, sačekajte...":"Slanje fajla: "+percent+"%...";
+    });
+    xhr.addEventListener("load",async()=>{
+      let data={};try{data=JSON.parse(xhr.responseText||"{}");}catch(_){}
+      if(xhr.status<200||xhr.status>=300){finishControls();progressStatus.textContent=data.detail||"Upload nije uspio.";message(progressStatus.textContent);return;}
+      fill.style.width="100%";track.setAttribute("aria-valuenow","100");progressStatus.textContent="Gotovo!";
+      if(data.transcription_error)status.textContent="Fajl je sačuvan, ali transkripcija nije uspjela: "+data.transcription_error;
+      await new Promise(resolve=>setTimeout(resolve,300));
+      finishControls();closeModal("vault-upload-modal");
+      try{await loadFiles();if(data.path)await openFile(data.path);message("Fajl je dodan u Vault.");}
+      catch(error){message("Fajl je poslan, ali osvježavanje Vault prikaza nije uspjelo: "+error.message);}
+    });
+    xhr.addEventListener("error",()=>{finishControls();progressStatus.textContent="Greška u mrežnoj komunikaciji tokom uploada.";message(progressStatus.textContent);});
+    xhr.addEventListener("abort",()=>{finishControls();progressStatus.textContent="Upload je prekinut.";});
+    xhr.send(form);
   }
 
   async function reindex(){
@@ -915,7 +935,7 @@
     const item=state.contextFile;closeContextMenu();
     if(choice==="new-folder"){openFolderModal(item.kind==="folder"?item.path:"");return;}
     if(choice==="new-note"){newNote("");return;}
-    if(choice==="upload"){openUploadModal("");return;}
+    if(choice==="upload"){openUploadModal(item.kind==="folder"?item.path:"");return;}
     if(choice==="paste"){pasteTrash(item.kind==="folder"?item.path:"");return;}
     if(choice==="open"){
       if(item.kind==="folder"){state.openFolders.has(item.path)?state.openFolders.delete(item.path):state.openFolders.add(item.path);renderFiles(state.files,false);}
@@ -929,7 +949,7 @@
   root.querySelectorAll("[data-close-modal]").forEach(button=>button.addEventListener("click",()=>closeModal(button.dataset.closeModal)));
   $("vault-file-list").addEventListener("contextmenu",event=>{if(event.target.closest(".vault-tree-folder-head,.vault-tree-file"))return;event.preventDefault();showContextMenu(event,{kind:"root",path:""});});
   document.addEventListener("click",event=>{if(!$("vault-context-menu").hidden&&!$("vault-context-menu").contains(event.target)){closeContextMenu();state.trashContextItem=null;}});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeContextMenu();root.querySelectorAll(".vault-modal").forEach(modal=>modal.hidden=true);}});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeContextMenu();if(!state.uploading)root.querySelectorAll(".vault-modal").forEach(modal=>modal.hidden=true);}});
   $("vault-confirm-modal").addEventListener("click",event=>{if(event.target.id==="vault-confirm-modal")closeModal("vault-confirm-modal");});
   $("vault-save").addEventListener("click",saveFile);
   $("vault-reindex").addEventListener("click",reindex);
@@ -937,13 +957,13 @@
   $("vault-folder-form").addEventListener("submit",createFolder);
   $("vault-folder-rename-form").addEventListener("submit",renameFolder);
   $("vault-move-form").addEventListener("submit",moveItem);
-  $("vault-trash-toggle").addEventListener("click",()=>{$("vault-trash-list").hidden=!$("vault-trash-list").hidden;});
+  $("vault-trash-toggle").addEventListener("click",event=>{event.stopPropagation();$("vault-trash-list").hidden=!$("vault-trash-list").hidden;});$("vault-trash-section").addEventListener("contextmenu",event=>{event.preventDefault();event.stopPropagation();});
   $("vault-restore-create").addEventListener("click",()=>{if(state.restoreTarget)restoreTrash(state.restoreTarget,"create_original");});
   $("vault-restore-custom").addEventListener("click",()=>{if(state.restoreTarget)restoreTrash(state.restoreTarget,"custom",$("vault-restore-target").value);});
   $("vault-upload-button").addEventListener("click",()=>openUploadModal(""));
   $("vault-upload-folder").addEventListener("change",event=>{$("vault-upload-new-folder").hidden=event.target.value!=="__new__";});
   $("vault-upload-form").addEventListener("submit",event=>{
-    event.preventDefault();const file=$("vault-upload-file").files[0];if(!file){message("Odaberi fajl.");return;}
+    event.preventDefault();if(state.uploading)return;const file=$("vault-upload-file").files[0];if(!file){message("Odaberi fajl.");return;}
     const selected=$("vault-upload-folder").value,subfolder=selected==="__new__"?$("vault-upload-new-folder").value.trim():selected;
     if(selected==="__new__"&&!subfolder){message("Unesi naziv novog podfoldera.");return;}
     uploadFile(file,subfolder);

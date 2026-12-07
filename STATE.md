@@ -122,7 +122,7 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 
 - Lijevi panel prikazuje fajlove kao hijerarhijsko stablo: folderi imaju strelicu, inline SVG ikonicu i broj fajlova/podfajlova. API vraća i sve vidljive podfoldere, uključujući prazne; skriveni/system folderi (npr. `.obsidian` i `.git`) se izostavljaju.
 - Dugme **Novi folder** otvara modal sa izborom roditeljskog foldera i nazivom novog podfoldera; moguće je kreirati folder na bilo kojem nivou.
-- Desni klik na svaki folder i fajl prikazuje jedinstveni kontekstni meni sa tačno pet opcija: Otvori, Preimenuj, Premjesti, Obriši i Svojstva. Otvaranje fajla prikazuje ga u desnom panelu, a otvaranje foldera širi/sklapa stablo. Ponovna transkripcija ostaje isključivo u desnom panelu.
+- Desni klik na folder prikazuje kontekstni meni sa opcijama Novi folder, Upload file, Otvori, Preimenuj, Premjesti, Obriši i Svojstva; meni fajla zadržava Otvori, Preimenuj, Premjesti, Obriši i Svojstva. Otvaranje fajla prikazuje ga u desnom panelu, a otvaranje foldera širi/sklapa stablo. Ponovna transkripcija ostaje isključivo u desnom panelu.
 - Preimenovanje foldera ažurira putanje u SQLite indeksu reindeksiranjem; brisanje uklanja fajlove sa diska i njihove FTS/metadata zapise. Korijen izvora i sistemski `_templates` nisu dostupni za brisanje.
 - Upload se pokreće kroz modal: izbor korijena ili postojećeg/novog podfoldera, odabir fajla i status uploada/Whisper transkripcije.
 - Folderi se pojedinačno sklapaju/otvaraju; dugmad **Raširi sve** i **Skupi sve** kontrolišu cijelo stablo.
@@ -194,3 +194,11 @@ Vault CLI primjenjuje ACL izvora na osnovu identiteta korisnika koji je pokrenuo
 - Transkripcija koristi `faster-whisper` sa `vad_filter=True`; čisti spojeni tekst ostaje u `vault_fts` za FTS5 pretragu, dok CLI JSON i API detalji fajla vraćaju i segmente. Stariji zapisi bez vremenskih oznaka vraćaju praznu listu.
 - Audio/video pregled prikazuje vremenski označene interaktivne redove, prati aktivni segment tokom reprodukcije i seek-a, automatski skroluje unutar transkript panela, pauzira praćenje na 4 sekunde nakon ručnog skrolovanja i omogućava klik na red za skok/reprodukciju.
 - Stariji transkripti bez segmenata zadržavaju običan tekstualni prikaz i objašnjenje da ponovna transkripcija generiše sinhronizovani prikaz.
+
+
+## Vault — UX dorade (decembar 2026)
+
+- Kanta za smeće je odvojena na dnu lijevog panela, sa gornjom razdjelnom linijom, razmakom, hover stanjem i inline SVG ikonicom koja prati boju teksta teme. Desni klik na područje Kante ne otvara meni stabla.
+- Desni klik na folder u stablu nudi **Upload file** odmah ispod **New folder**; modal automatski bira taj folder kao cilj.
+- Modal **Upload fajla** prikazuje progres slanja preko `XMLHttpRequest.upload.onprogress`, status slanja i faze indeksiranja/obrade. Tokom slanja su dugmad **Pokreni upload** i **Odustani** onemogućena; nakon uspjeha prikazuje se kratko **Gotovo!**, modal se zatvara i stablo osvježava.
+- Frontend implementacija koristi postojeće CSS varijable teme i Vanilla JavaScript, bez vanjskih biblioteka.
